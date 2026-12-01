@@ -1236,6 +1236,13 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
 .dot-house{background:var(--indigo);box-shadow:0 0 7px rgba(129,140,248,0.5);}
 .btn-troca-ih{margin-top:9px;font-size:12px;font-family:var(--font);font-weight:700;padding:8px 14px;border-radius:var(--r-pill);cursor:pointer;
   border:1px solid var(--green-bdr);background:var(--green-dim);color:var(--green);-webkit-tap-highlight-color:transparent;}
+.btn-troca-ih.ghost{background:transparent;color:var(--t2);border-color:var(--b2,var(--b1));margin-left:0;}
+.res-tag{font-size:10.5px;font-weight:600;color:var(--amber,#f5a524);margin-left:4px;}
+.res-box{margin:0 0 1rem;padding:0.9rem 1rem;border-radius:var(--r-md);background:var(--bg-1);border:1px solid var(--b1);}
+.res-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--b1);font-size:13px;}
+.res-row:first-of-type{border-top:none;}
+.res-row div{flex:1;min-width:0;}
+.res-row small{display:block;color:var(--t3);font-size:11.5px;margin-top:2px;}
 .ih-ok{margin-top:9px;font-size:11.5px;font-weight:600;color:var(--green);}
 .ih-prox{margin-top:6px;font-size:11.5px;color:var(--t3);}
 .estado-apto{font-size:12.5px;color:var(--t3);line-height:1.6;margin:-0.6rem 0 1.25rem;padding:0.7rem 0.9rem;border-radius:var(--r-md);background:var(--bg-1);border:1px solid var(--b1);}
@@ -1411,6 +1418,7 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
   <!-- TAB: LISTA -->
   <div id="tab-lista" class="tab-content active">
     <div id="pdf-lembrete"></div>
+    <div id="reservas-box"></div>
     <div id="drop-zone" onclick="document.getElementById('file-input').click()">
       <div class="upload-icon">📄</div>
       <div class="upload-label" id="drop-label">Carregar PDF</div>
@@ -1461,6 +1469,7 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
     <div class="mt-seg" style="margin:0.75rem 0 0.25rem;">
       <button id="sd-modo-saida" onclick="setModoSaida('saida')">↑ Saída</button>
       <button id="sd-modo-limp" onclick="setModoSaida('limpeza')">🧹 Só limpeza</button>
+      <button id="sd-modo-res" onclick="setModoSaida('reserva')">📝 Reserva</button>
     </div>
     <div class="dialog-hint" id="sd-hint"></div>
     <div class="dialog-row">
@@ -1469,12 +1478,22 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
     </div>
     <label id="sd-data-lbl">Data da saída</label>
     <input class="dialog-field" type="date" id="saida-data" onchange="atualizarCheckLimpeza()">
+    <div id="sd-res-extra" style="display:none;">
+      <label>Data da saída</label>
+      <input class="dialog-field" type="date" id="res-saida">
+      <div class="dialog-row">
+        <div><label>Hóspede (opcional)</label><input class="dialog-field" id="res-hospede" placeholder="Nome"></div>
+        <div><label>Pessoas</label><input class="dialog-field" id="res-pessoas" inputmode="numeric" placeholder="2"></div>
+      </div>
+      <label>Observação (opcional)</label>
+      <input class="dialog-field" id="res-obs" placeholder="Ex.: overbooking, veio do 1205">
+    </div>
     <label>Seu nome</label>
     <input class="dialog-field" id="sd-nome" autocomplete="name" placeholder="Quem está registrando">
     <label class="cfg-check" id="sd-limp-wrap"><input type="checkbox" id="sd-limp"> Teve limpeza também (R$ 25)</label>
     <div class="dialog-btns" style="margin-top:1.5rem;">
       <button class="btn-cancel" onclick="closeSaida()">Cancelar</button>
-      <button class="btn-primary" id="sd-salvar" onclick="addSaidaManual()">Registrar saída</button>
+      <button class="btn-primary" id="sd-salvar" onclick="_modoSaida==='reserva'?criarReserva():addSaidaManual()">Registrar saída</button>
     </div>
   </div>
 </div>
@@ -1727,7 +1746,7 @@ function avisoConfig(msg){
 }
 async function recarregarTudo(){
   await Promise.all([carregarCadastro(),carregarPin()]);
-  await Promise.all([carregarEntradas(), carregarFotosEnx(), carregarPapel(), carregarManutItens(), carregarManut(), carregarTrocas(), carregarLimpezas(), carregarListaAtual(), carregarOverrides()]);
+  await Promise.all([carregarEntradas(), carregarFotosEnx(), carregarPapel(), carregarManutItens(), carregarManut(), carregarTrocas(), carregarLimpezas(), carregarListaAtual(), carregarOverrides(), carregarReservas()]);
 }
 // O Supabase devolve no máximo 1000 linhas por consulta. Quando a tabela passa
 // disso, as trocas mais novas somem da Lavanderia. Aqui buscamos em páginas
@@ -1791,6 +1810,7 @@ function aplicarListaAtual(){
   _arr = row.arr || {};
   _dep = row.dep || {};
   _pdfDate = row.dia;
+  injetarReservas();
   if(_ready) registrarEntradas(String(row.dia),true).then(n=>{ if(n) rerenderCompartilhado(); });
   if(dz)dz.classList.add('loaded');
   const lbl=document.getElementById('drop-label');
@@ -1807,6 +1827,7 @@ function assinarTempoReal(){
     .on('postgres_changes',{event:'*',schema:'public',table:'config'},        ()=>recarregarDepois('cadastro',recarregarCadastroERenderizar))
     .on('postgres_changes',{event:'*',schema:'public',table:'ajustes_mes'},   ()=>recarregarDepois('ajustes',carregarAjustesMesAtual))
     .on('postgres_changes',{event:'*',schema:'public',table:'entradas'},      ()=>recarregarDepois('entradas',carregarEntradas))
+    .on('postgres_changes',{event:'*',schema:'public',table:'reservas_manuais'},()=>recarregarDepois('reservas',async()=>{await carregarReservas(); if(injetarReservas()) renderUI();}))
     .on('postgres_changes',{event:'*',schema:'public',table:'enxoval_fotos'}, ()=>recarregarDepois('fotosEnx',carregarFotosEnx))
     .on('postgres_changes',{event:'*',schema:'public',table:'apto_itens'},    ()=>recarregarDepois('papel',carregarPapel))
     .on('postgres_changes',{event:'*',schema:'public',table:'manut_itens'},   ()=>recarregarDepois('manut_itens',carregarManutItens))
@@ -1852,6 +1873,7 @@ const CFG_LABEL={"c":"casal","2s":"2 solteiro","cs":"casal + solteiro"};
 let KING_APTS=new Set(["Tryp||06","Tryp||105","Tryp||207","Lets||1301","Lets||506","Comft||705","Comft||206"]);
 let SEM_ROSTO=new Set(["Comft","Go Inn"]);   // hotéis que NÃO levam mais toalha de rosto (só tapete)
 let PRECO={
+  inhouseDias:  2,
   adminPorApto: 230,
   trocaEnxoval: 8.5,
   limpezaComf:  25,
@@ -1963,7 +1985,8 @@ async function registrarTrocas(dia){
   Object.keys(_dep).forEach(k=>{
     if(!_dep[k]||_dep[k].length===0)return;
     const i=k.indexOf('||');
-    rows.push({hotel:k.substring(0,i),apt:k.substring(i+2),dia,origem:'pdf'});
+    const man=_dep[k][0]&&_dep[k][0].manual;
+    rows.push({hotel:k.substring(0,i),apt:k.substring(i+2),dia,origem:man?'manual':'pdf',registrado_por:man?(_dep[k][0].por||'reserva manual'):null});
   });
   if(rows.length===0)return 0;
   const {data,error}=await sb.from('trocas')
@@ -1984,7 +2007,8 @@ async function registrarLimpezas(depMap, dia){
     const i=k.indexOf('||');
     const hotel=k.substring(0,i);
     if(!LIMPEZA_HOTEIS.has(hotel))return;
-    rows.push({hotel,apt:k.substring(i+2),dia,origem:'pdf'});
+    const man=depMap[k][0]&&depMap[k][0].manual;
+    rows.push({hotel,apt:k.substring(i+2),dia,origem:man?'manual':'pdf',registrado_por:man?(depMap[k][0].por||'reserva manual'):null});
   });
   if(rows.length===0)return 0;
   const {data,error}=await sb.from('limpezas')
@@ -2534,6 +2558,7 @@ function aplicarCadastro(hoteis,aptos,config){
   if(!isNaN(cfg.limpeza))PRECO.limpezaComf=cfg.limpeza;
   if(!isNaN(cfg.pacote_30_trocas))PRECO.pacote30=cfg.pacote_30_trocas;
   if(!isNaN(cfg.papel_minimo))PRECO.papelMinimo=cfg.papel_minimo;
+  if(!isNaN(cfg.troca_inhouse_dias)&&cfg.troca_inhouse_dias>=1)PRECO.inhouseDias=cfg.troca_inhouse_dias;
 }
 async function recarregarCadastroERenderizar(){
   await carregarCadastro();
@@ -2613,7 +2638,7 @@ function descontoPacote(totTrocas){
 function diasSemPdf(mes){
   const[y,m]=mes.split('-').map(Number);
   const ultimo=(mes===currentMonthKey())?new Date().getDate():new Date(y,m,0).getDate();
-  const com=new Set(cache.trocas.filter(r=>String(r.dia).startsWith(mes)).map(r=>String(r.dia).substring(8,10)));
+  const com=new Set(cache.trocas.filter(r=>String(r.dia).startsWith(mes)&&r.origem!=='inhouse').map(r=>String(r.dia).substring(8,10)));
   const faltam=[];
   for(let d=1;d<=ultimo;d++){const dd=String(d).padStart(2,'0'); if(!com.has(dd))faltam.push(dd);}
   return faltam;
@@ -2845,6 +2870,7 @@ function renderConfig(){
       <label>Limpeza<input class="dialog-field" id="cfg-limp" inputmode="decimal" value="${String(PRECO.limpezaComf).replace('.',',')}"></label>
       <label>Pacote de 30 trocas<input class="dialog-field" id="cfg-pacote" inputmode="decimal" value="${String(PRECO.pacote30).replace('.',',')}"></label>
       <label>Mínimo de papel higiênico por apto<input class="dialog-field" id="cfg-papel" inputmode="numeric" value="${PRECO.papelMinimo}"></label>
+      <label>Troca in-house a cada (dias)<input class="dialog-field" id="cfg-ihdias" inputmode="numeric" value="${PRECO.inhouseDias}"></label>
     </div>
     <button class="btn-primary" style="width:100%;margin-top:12px;" onclick="salvarPrecos()">Salvar preços</button>
   </div>
@@ -2875,12 +2901,13 @@ async function salvarPrecos(){
     troca_enxoval:numBR(document.getElementById('cfg-troca').value),
     limpeza:numBR(document.getElementById('cfg-limp').value),
     pacote_30_trocas:numBR(document.getElementById('cfg-pacote').value),
-    papel_minimo:numBR(document.getElementById('cfg-papel').value)};
-  if(Object.values(vals).some(v=>isNaN(v)||v<0)){showToast('Confira os valores');return;}
+    papel_minimo:numBR(document.getElementById('cfg-papel').value),
+    troca_inhouse_dias:numBR(document.getElementById('cfg-ihdias').value)};
+  if(Object.values(vals).some(v=>isNaN(v)||v<0)||vals.troca_inhouse_dias<1){showToast('Confira os valores');return;}
   const {error}=await sb.from('config').upsert(Object.entries(vals).map(([chave,valor])=>({chave,valor})),{onConflict:'chave'});
   if(error){showToast('Erro ao salvar os preços');return;}
   await carregarCadastro(); _cadastroMudou=true; renderConfig(); showToast('Preços salvos');
-  logAcao('Preços alterados',`adm ${vals.admin_por_apto} · troca ${vals.troca_enxoval} · limpeza ${vals.limpeza} · pacote ${vals.pacote_30_trocas}`);
+  logAcao('Preços alterados',`adm ${vals.admin_por_apto} · troca ${vals.troca_enxoval} · limpeza ${vals.limpeza} · pacote ${vals.pacote_30_trocas} · in-house a cada ${vals.troca_inhouse_dias} dias`);
 }
 let _cfgApto=null, _cfgHotel=null;
 function openApto(hotel,apt){
@@ -3063,6 +3090,7 @@ async function preencherAcoes(){
 let _recargaOculta=false;
 function renderLembretePdf(){
   const el=document.getElementById('pdf-lembrete'); if(!el)return;
+  renderReservasBox();
   if(!_ready){el.innerHTML='';return;}
   const mes=currentMonthKey(), hoje=String(new Date().getDate()).padStart(2,'0');
   const fmt=(m,dd)=>dd+'/'+m.substring(5,7);
@@ -3648,7 +3676,7 @@ function apagarFotoEnx(){
 // ── IN-HOUSE ──────────────────────────────────────────────────────────────────
 // Regra: olha o último movimento do apto. Última coisa foi chegada → ocupado
 // (in-house) desde aquele dia; foi saída → vago. Saída e chegada no mesmo dia
-// (troca) → ocupado. A troca de enxoval in-house é a cada 3 dias e é cobrada
+// (troca) → ocupado. A troca de enxoval in-house é a cada PRECO.inhouseDias dias e é cobrada
 // como troca (fica em 'trocas' com origem 'inhouse').
 cache.entradas=[];
 let _movIdx=null;
@@ -3688,7 +3716,7 @@ function estadoApto(hotel,apt,ref){
     const trocouHoje=ihs.includes(ref);
     const diasEst=diasEntre(desde,ref), desdeTroca=diasEntre(ultTroca,ref);
     return {estado:'ocupado',desde,entrada:lastIn,diasEst,ultTroca,trocouHoje,
-      devida:!trocouHoje && diasEst>0 && desdeTroca>=3, proxima:trocouHoje?addDias(ref,3):addDias(ultTroca,3)};
+      devida:!trocouHoje && diasEst>0 && desdeTroca>=PRECO.inhouseDias, proxima:trocouHoje?addDias(ref,PRECO.inhouseDias):addDias(ultTroca,PRECO.inhouseDias)};
   }
   if(lastOut && lastOut>=m.inicio) return {estado:'vago',desde:lastOut};
   return {estado:'desconhecido'};
@@ -3751,7 +3779,7 @@ function inhouseResumoHTML(){
     ${dev.length?`<div class="avisos-linha" style="border-top:none;"><span class="avisos-lbl">🔄 Troca de enxoval hoje <b>${dev.length}</b></span><div class="avisos-aptos">${dev.map(chip).join('')}</div></div>`
       :`<div class="papel-sub" style="text-align:left;margin-top:8px;">Nenhuma troca in-house pendente hoje.</div>`}
     ${feitos.length?`<div class="papel-sub" style="text-align:left;margin-top:6px;">✓ ${feitos.length} troca${feitos.length>1?'s':''} in-house já feita${feitos.length>1?'s':''} hoje.</div>`:''}
-    <div class="papel-sub" style="text-align:left;margin-top:6px;">Contando desde ${m.inicio.split('-').reverse().join('/')}. Troca a cada 3 dias de estadia; o enxoval já está somado no Enxoval do dia.</div>
+    <div class="papel-sub" style="text-align:left;margin-top:6px;">Contando desde ${m.inicio.split('-').reverse().join('/')}. Troca automática a cada ${PRECO.inhouseDias} dias de estadia (registrada ao carregar o PDF do dia); limpeza automática no Comf em dom/ter/qui/sáb. O enxoval já está somado no Enxoval do dia.</div>
   </div>`;
 }
 function estadoAptoTexto(hotel,apt){
@@ -3773,6 +3801,126 @@ async function dispensarSemSaida(id){
       logAcao('Aviso de saída dispensado',rotuloApto(e.hotel,e.apt)+' · chegada '+String(e.dia).split('-').reverse().join('/'),quem);
       await carregarEntradas(); rerenderCompartilhado(); showToast('Aviso dispensado');
     });
+}
+
+// ── RESERVAS MANUAIS (overbooking, troca de apto) ─────────────────────────────
+// Entrada vira uma chegada (fica in-house); no dia da saída entra na Lista do Dia
+// como saída (conta troca e enxoval) e, no Comf em dia de limpeza, a limpeza.
+cache.reservas=[];
+async function carregarReservas(){
+  try{
+    const {data,error}=await sb.from('reservas_manuais').select('*').eq('cancelada',false).order('saida',{ascending:true});
+    if(error)throw error; cache.reservas=data||[];
+  }catch(e){ cache.reservas=[]; }
+}
+// Coloca as reservas manuais do dia da lista em _arr/_dep (se o PDF não trouxe o apto). Retorna true se mudou algo.
+function injetarReservas(){
+  if(!_pdfDate||!cache.reservas.length)return false;
+  let mudou=false;
+  cache.reservas.forEach(r=>{
+    if(!ROOMS[r.hotel]||ROOMS[r.hotel].apts[r.apt]===undefined)return;
+    const k=r.hotel+'||'+r.apt, g=r.pessoas||(ROOMS[r.hotel].apts[r.apt]==='cs'?3:2);
+    const item={name:r.hospede||'Reserva manual',guests:g,manual:true,por:r.criado_por||null,rid:r.id};
+    if(String(r.saida)===_pdfDate && !(_dep[k]&&_dep[k].length)){ _dep[k]=[item]; mudou=true; }
+    if(String(r.entrada)===_pdfDate && !(_arr[k]&&_arr[k].length)){ _arr[k]=[item]; mudou=true; }
+  });
+  return mudou;
+}
+async function criarReserva(){
+  if(!_ready){showToast('Sem conexão com o banco');return;}
+  const hotel=document.getElementById('saida-hotel').value, apt=document.getElementById('saida-apto').value;
+  const entrada=document.getElementById('saida-data').value, saida=document.getElementById('res-saida').value;
+  const quem=document.getElementById('sd-nome').value.trim();
+  if(!hotel||!apt||!entrada||!saida){showToast('Preencha hotel, apto, entrada e saída');return;}
+  if(saida<=entrada){showToast('A saída precisa ser depois da entrada');return;}
+  if(!quem){showToast('Coloque seu nome');document.getElementById('sd-nome').focus();return;}
+  salvarNome(quem);
+  const pess=parseInt(document.getElementById('res-pessoas').value)||null;
+  const hosp=document.getElementById('res-hospede').value.trim()||null, obs=document.getElementById('res-obs').value.trim()||null;
+  const btn=document.getElementById('sd-salvar'); btn.disabled=true;
+  try{
+    const {data,error}=await sb.from('reservas_manuais').insert([{hotel,apt,entrada,saida,hospede:hosp,pessoas:pess,obs,criado_por:quem,cancelada:false}]).select();
+    if(error||!data||!data.length){showToast('Erro ao criar a reserva');return;}
+    const r=data[0];
+    // chegada (para o in-house); se já existir chegada nesse dia, mantém a do PDF
+    await sb.from('entradas').upsert([{hotel,apt,dia:entrada,hospede:hosp||'Reserva manual',pessoas:pess,reserva_id:r.id}],{onConflict:'hotel,apt,dia',ignoreDuplicates:true});
+    // saída que já passou (ou é o dia da lista): registra a troca agora
+    const ref=_pdfDate||todayKey();
+    if(saida<=ref){
+      const reg={hotel,apt,dia:saida,origem:'manual',registrado_por:quem};
+      await sb.from('trocas').upsert([reg],{onConflict:'hotel,apt,dia',ignoreDuplicates:true});
+      if(LIMPEZA_HOTEIS.has(hotel)&&[0,2,4,6].includes(dowDe(saida))) await sb.from('limpezas').upsert([reg],{onConflict:'hotel,apt,dia',ignoreDuplicates:true});
+    }
+    logAcao('Reserva manual criada',rotuloApto(hotel,apt)+' · '+fmtData(entrada)+' a '+fmtData(saida)+(obs?' · '+obs:''),quem);
+    await Promise.all([carregarReservas(),carregarEntradas(),carregarTrocas(),carregarLimpezas()]); _movIdx=null;
+    if(injetarReservas()) await salvarListaAtual(document.getElementById('drop-label').textContent);
+    closeSaida(); renderUI(); rerenderCompartilhado();
+    showToast('Reserva criada · '+rotuloApto(hotel,apt)+' · saída '+fmtData(saida));
+  } finally { btn.disabled=false; }
+}
+async function cancelarReserva(id){
+  const r=cache.reservas.find(x=>x.id===id); if(!r)return;
+  confirmar('Cancelar a reserva de '+rotuloApto(r.hotel,r.apt)+'?','A chegada criada por ela é apagada. Se a troca da saída já foi registrada, ela continua na Lavanderia (dá para remover lá, tocando no dia).','Cancelar reserva',
+    async()=>{
+      const quem=await pedirNome('Cancelar reserva manual.'); if(!quem)return;
+      const {error}=await sb.from('reservas_manuais').update({cancelada:true}).eq('id',id);
+      if(error){showToast('Erro ao cancelar');return;}
+      await sb.from('entradas').delete().eq('reserva_id',id);
+      // tira da lista do dia, se estiver lá
+      let mudou=false;
+      [_arr,_dep].forEach(mp=>Object.keys(mp).forEach(k=>{ const l=mp[k]||[]; const f=l.filter(x=>x.rid!==id); if(f.length!==l.length){mp[k]=f;mudou=true;} }));
+      if(mudou) await salvarListaAtual(document.getElementById('drop-label').textContent);
+      logAcao('Reserva manual cancelada',rotuloApto(r.hotel,r.apt)+' · '+fmtData(r.entrada)+' a '+fmtData(r.saida),quem);
+      await Promise.all([carregarReservas(),carregarEntradas()]); _movIdx=null;
+      renderUI(); rerenderCompartilhado(); showToast('Reserva cancelada');
+    });
+}
+function renderReservasBox(){
+  const el=document.getElementById('reservas-box'); if(!el)return;
+  if(!_ready){el.innerHTML='';return;}
+  const ref=addDias(todayKey(),-1);
+  const lst=cache.reservas.filter(r=>String(r.saida)>=ref);
+  const add=`<button class="ss-btn" onclick="openSaida('reserva')">+ Reserva manual</button>`;
+  if(!lst.length){ el.innerHTML=`<div style="text-align:right;margin:-0.25rem 0 0.75rem;">${add}</div>`; return; }
+  el.innerHTML=`<div class="res-box">
+    <div class="fotos-dia-head" style="margin-bottom:4px;"><span>📝 Reservas manuais</span>${add}</div>
+    ${lst.map(r=>`<div class="res-row"><div><b>${esc(rotuloApto(r.hotel,r.apt))}</b> · entra ${fmtData(r.entrada)} · <b>sai ${fmtData(r.saida)}</b>
+      <small>${r.hospede?esc(r.hospede)+' · ':''}${r.pessoas?r.pessoas+' px · ':''}${r.obs?esc(r.obs)+' · ':''}por ${esc(r.criado_por||'')}</small></div>
+      <button class="ss-btn ghost" onclick="cancelarReserva(${r.id})">Cancelar</button></div>`).join('')}
+  </div>`;
+}
+// ── IN-HOUSE AUTOMÁTICO ───────────────────────────────────────────────────────
+// Ao carregar o PDF do dia (o mais recente): troca de enxoval para quem completou
+// PRECO.inhouseDias dias desde a entrada/última troca, e limpeza no Comf em dom/ter/qui/sáb.
+// Só faz isso se todos os PDFs desde a entrada foram carregados (senão a saída pode
+// estar num PDF que falta e cobraríamos troca de apto vago). Nesse caso fica o botão manual.
+function diasComPdf(){
+  const s=new Set(cache.entradas.map(r=>String(r.dia)));
+  cache.trocas.forEach(r=>{ if(r.origem!=='inhouse')s.add(String(r.dia)); });
+  return s;
+}
+async function autoInhouse(dia){
+  _movIdx=null;
+  const comPdf=diasComPdf(); comPdf.add(dia);
+  const diaLimp=[0,2,4,6].includes(dowDe(dia));
+  const tro=[], lim=[];
+  Object.keys(ROOMS).forEach(h=>Object.keys(ROOMS[h].apts).forEach(a=>{
+    const k=h+'||'+a;
+    if((_dep[k]&&_dep[k].length)||(_arr[k]&&_arr[k].length))return;
+    const st=estadoApto(h,a,dia); if(st.estado!=='ocupado'||st.diasEst<1)return;
+    for(let d=addDias(st.desde,1); d<dia; d=addDias(d,1)) if(!comPdf.has(d)) return;
+    const reg={hotel:h,apt:a,dia,origem:'inhouse',registrado_por:'automático'};
+    if(st.devida) tro.push(reg);
+    if(diaLimp && LIMPEZA_HOTEIS.has(h)) lim.push({...reg});
+  }));
+  let nt=0,nl=0;
+  if(tro.length){ const {data}=await sb.from('trocas').upsert(tro,{onConflict:'hotel,apt,dia',ignoreDuplicates:true}).select(); nt=(data||[]).length; }
+  if(lim.length){ const {data}=await sb.from('limpezas').upsert(lim,{onConflict:'hotel,apt,dia',ignoreDuplicates:true}).select(); nl=(data||[]).length; }
+  if(nt||nl){
+    logAcao('In-house automático',fmtData(dia)+' · '+nt+' trocas · '+nl+' limpezas','automático');
+    await Promise.all([carregarTrocas(),carregarLimpezas()]); _movIdx=null;
+  }
+  return {t:nt,l:nl};
 }
 // ── DIALOG ────────────────────────────────────────────────────────────────────
 function openDialog(){
@@ -3809,15 +3957,27 @@ function openSaida(modo,hotel,apt,dia){
   if(!_ready){showToast('Sem conexão com o banco');return;}
   document.getElementById('saida-data').value=dia||_pdfDate||todayKey();
   document.getElementById('sd-nome').value=nomeSalvo();
+  ['res-saida','res-hospede','res-pessoas','res-obs'].forEach(id=>document.getElementById(id).value='');
   setModoSaida(modo||'saida');
   if(hotel){ const hs=document.getElementById('saida-hotel'); hs.value=hotel; onSaidaHotel(); if(apt) document.getElementById('saida-apto').value=apt; }
   document.getElementById('overlay-saida').classList.add('show');
 }
 function setModoSaida(modo){
   _modoSaida=modo;
-  const limp=modo==='limpeza';
-  document.getElementById('sd-modo-saida').classList.toggle('active',!limp);
+  const limp=modo==='limpeza', res=modo==='reserva';
+  document.getElementById('sd-modo-saida').classList.toggle('active',modo==='saida');
   document.getElementById('sd-modo-limp').classList.toggle('active',limp);
+  document.getElementById('sd-modo-res').classList.toggle('active',res);
+  document.getElementById('sd-res-extra').style.display=res?'':'none';
+  if(res){
+    document.getElementById('sd-hint').textContent='Para reserva que não veio no PDF (overbooking, troca de apto). O apto fica in-house entre a entrada e a saída, e no dia da saída aparece na Lista do Dia e conta a troca (R$ '+PRECO.trocaEnxoval.toFixed(2).replace('.',',')+').';
+    document.getElementById('sd-data-lbl').textContent='Data da entrada';
+    document.getElementById('sd-salvar').textContent='Criar reserva';
+    const rs=document.getElementById('res-saida'); if(!rs.value||rs.value<=document.getElementById('saida-data').value) rs.value=addDias(document.getElementById('saida-data').value||todayKey(),1);
+    const hSel=document.getElementById('saida-hotel'), antes=hSel.value, hoteis=hoteisAtivosOrdenados();
+    hSel.innerHTML=hoteis.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join(''); if(hoteis.includes(antes))hSel.value=antes;
+    onSaidaHotel(); return;
+  }
   document.getElementById('sd-hint').textContent=limp
     ?'Para quando o hóspede continua no apto (in house). Conta só a limpeza (R$ '+PRECO.limpezaComf.toFixed(2).replace('.',',')+'), sem troca de enxoval.'
     :'Conta 1 troca (R$ '+PRECO.trocaEnxoval.toFixed(2).replace('.',',')+') e o enxoval do apto na data escolhida.';
@@ -4004,10 +4164,16 @@ async function parseAndRender(lines,filename){
     }
   }
   _pdfDate=pdfDateKey;
+  injetarReservas();
   if(_ready){
     const novas=await registrarTrocas(pdfDateKey);
     await registrarEntradas(pdfDateKey);
     await registrarLimpezas(_dep,pdfDateKey);
+    const atualIH=cache.lista&&cache.lista.dia?String(cache.lista.dia):'';
+    if(!atualIH || pdfDateKey>=atualIH){
+      const ih=await autoInhouse(pdfDateKey);
+      if(ih.t||ih.l) setTimeout(()=>showToast('In-house automático: '+ih.t+' troca'+(ih.t!==1?'s':'')+(ih.l?' · '+ih.l+' limpeza'+(ih.l!==1?'s':''):'')),2600);
+    }
     logAcao('PDF carregado',filename+' · '+pdfDateKey.split('-').reverse().join('/')+' · '+novas+' trocas novas',nomeSalvo()||null);
     if(novas>0)showToast(novas+' troca'+(novas>1?'s':'')+' registrada'+(novas>1?'s':'')+' na lavanderia');
     else showToast('Dia já registrado na lavanderia');
@@ -4224,8 +4390,8 @@ function renderCards(){
       const config=ROOMS[hotel].apts[apt],cfgLabel=CFG_LABEL[config]||config;
       const badge=emp?`<span class="type-badge badge-empty">Sem movimento</span>`:both?`<span class="type-badge badge-both">⇄ Troca</span>`:hi?`<span class="type-badge badge-in">↓ Chegada</span>`:`<span class="type-badge badge-out">↑ Saída</span>`;
       let rows='';
-      oL.forEach(g=>{rows+=`<div class="guest-row"><div class="dir-dot dot-out"></div><span class="guest-name">${esc(g.name)||'–'}</span><span class="guest-meta">${g.guests} px · 12:00</span></div>`;});
-      iL.forEach(g=>{rows+=`<div class="guest-row"><div class="dir-dot dot-in"></div><span class="guest-name">${esc(g.name)||'–'}</span><span class="guest-meta">${g.guests} px · 15:00</span></div>`;});
+      oL.forEach(g=>{rows+=`<div class="guest-row"><div class="dir-dot dot-out"></div><span class="guest-name">${esc(g.name)||'–'}${g.manual?' <span class="res-tag">📝 manual</span>':''}</span><span class="guest-meta">${g.guests} px · 12:00</span></div>`;});
+      iL.forEach(g=>{rows+=`<div class="guest-row"><div class="dir-dot dot-in"></div><span class="guest-name">${esc(g.name)||'–'}${g.manual?' <span class="res-tag">📝 manual</span>':''}</span><span class="guest-meta">${g.guests} px · 15:00</span></div>`;});
       if(emp)rows=`<div class="no-movement">sem movimentação hoje</div>`;
       let chipsHtml='',foraEnx=false, badgeFinal=badge, ih=false;
       if(emp && _pdfDate){
@@ -4240,7 +4406,7 @@ function renderCards(){
             chipsHtml=`<div class="enxoval-chips">${linenChips(lin).map(c=>`<span class="chip">${esc(c)}</span>`).join('')}</div>`;
             chipsHtml+=st.trocouHoje?`<div class="ih-ok">✓ Troca in-house feita hoje</div>`
               :`<button class="btn-troca-ih" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="registrarTrocaInhouse(this.dataset.h,this.dataset.a)">✓ Troca feita</button>`;
-          }else chipsHtml=`<div class="ih-prox">Próxima troca de enxoval: ${fmtData(st.proxima)}</div>`;
+          }else chipsHtml=`<div class="ih-prox">Próxima troca de enxoval: ${fmtData(st.proxima)}</div>`+(_ready&&st.diasEst>0?`<button class="btn-troca-ih ghost" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="registrarTrocaInhouse(this.dataset.h,this.dataset.a)">+ Trocar enxoval agora</button>`:'');
         }else if(st.estado==='vago'){
           badgeFinal=`<span class="type-badge badge-vago">Vago</span>`;
           rows=`<div class="no-movement">vago desde ${fmtData(st.desde)}</div>`;

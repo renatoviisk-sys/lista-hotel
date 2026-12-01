@@ -596,6 +596,9 @@ html,body{
   transition:all .15s;
 }
 .enx-toggle.in{background:transparent;color:var(--t3);border:1px solid var(--b1);}
+.enx-toggle.res{background:transparent;color:var(--t3);border:1px dashed var(--b1);}
+.enx-toggle.in,.enx-toggle.out,.btn-troca-ih{margin-right:6px;}
+.enx-toggle.res:hover{color:var(--t1);}
 .enx-toggle.in:hover{color:var(--red);border-color:var(--red-bdr);background:var(--red-dim);}
 .enx-toggle.out{background:var(--green-dim);color:var(--green);border:1px solid var(--green-bdr);}
 .enx-toggle.out:hover{background:rgba(45,212,160,0.17);}
@@ -4426,7 +4429,7 @@ function renderCards(){
           if(_ready)chipsHtml+=`<button class="enx-toggle in" onclick="toggleEnxoval('${esc(hotel)}','${esc(apt)}')">− Tirar do enxoval</button>`;
         }
       }
-      sec+=`<div class="apt-card ${emp&&!ih?'':'has-movement'}${foraEnx?' apt-foraenx':''}"><div class="apt-left apt-link" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openAptoHist(this.dataset.h,this.dataset.a)"><span class="apt-number">${apt}</span><span class="bed-config">${cfgLabel}</span></div><div class="apt-right"><div class="badges-row">${badgeFinal}</div>${rows}${chipsHtml}${ho&&!foraEnx?fotoEnxCardHTML(hotel,apt):''}${avisosAptoHTML(hotel,apt)}</div></div>`;
+      sec+=`<div class="apt-card ${emp&&!ih?'':'has-movement'}${foraEnx?' apt-foraenx':''}"><div class="apt-left apt-link" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openAptoHist(this.dataset.h,this.dataset.a)"><span class="apt-number">${apt}</span><span class="bed-config">${cfgLabel}</span></div><div class="apt-right"><div class="badges-row">${badgeFinal}</div>${rows}${chipsHtml}${_ready?`<button class="enx-toggle res" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openSaida('reserva',this.dataset.h,this.dataset.a,_pdfDate)">📝 Reserva manual</button>`:''}${ho&&!foraEnx?fotoEnxCardHTML(hotel,apt):''}${avisosAptoHTML(hotel,apt)}</div></div>`;
     });
     if(sec)html+=`<div class="hotel-section"><div class="hotel-header">${hotel}</div>${sec}</div>`;
   });

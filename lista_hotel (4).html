@@ -412,6 +412,11 @@ html,body{
    HOTEL SECTION & APT CARDS
    ══════════════════════════════════════════════════════════════ */
 .hotel-section{margin-bottom:2rem;}
+.hh-flex{display:flex;align-items:center;justify-content:space-between;gap:8px;}
+.copiar-btn{font-family:var(--font);font-size:11px;font-weight:600;letter-spacing:0;text-transform:none;padding:5px 11px;border-radius:var(--r-pill);
+  border:1px solid var(--b1);background:transparent;color:var(--t2);cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.copiar-btn:hover{color:var(--t1);border-color:var(--t3);}
+.copiar-todos{display:flex;justify-content:flex-end;margin:0 0 12px;}
 .hotel-header{
   font-size:10px;
   font-weight:700;
@@ -3810,6 +3815,7 @@ async function dispensarSemSaida(id){
 // Entrada vira uma chegada (fica in-house); no dia da saída entra na Lista do Dia
 // como saída (conta troca e enxoval) e, no Comf em dia de limpeza, a limpeza.
 cache.reservas=[];
+let _resFimAberto=false;
 async function carregarReservas(){
   try{
     const {data,error}=await sb.from('reservas_manuais').select('*').eq('cancelada',false).order('saida',{ascending:true});
@@ -3881,15 +3887,20 @@ async function cancelarReserva(id){
 function renderReservasBox(){
   const el=document.getElementById('reservas-box'); if(!el)return;
   if(!_ready){el.innerHTML='';return;}
-  const ref=addDias(todayKey(),-1);
-  const lst=cache.reservas.filter(r=>String(r.saida)>=ref);
+  const hoje=todayKey();
+  const lst=cache.reservas.filter(r=>String(r.saida)>=hoje);
+  const fim=cache.reservas.filter(r=>String(r.saida)<hoje).sort((a,b)=>String(b.saida).localeCompare(String(a.saida)));
   const add=`<button class="ss-btn" onclick="openSaida('reserva')">+ Reserva manual</button>`;
-  if(!lst.length){ el.innerHTML=`<div style="text-align:right;margin:-0.25rem 0 0.75rem;">${add}</div>`; return; }
+  const linkFim=fim.length?`<a class="lk" style="color:var(--t3);font-size:12px;" onclick="_resFimAberto=!_resFimAberto;renderReservasBox()">${_resFimAberto?'ocultar':'ver'} encerradas (${fim.length})</a>`:'';
+  const linha=(r,ativa)=>`<div class="res-row"><div><b>${esc(rotuloApto(r.hotel,r.apt))}</b> · entra ${fmtData(r.entrada)} · <b>sai ${fmtData(r.saida)}</b>
+      <small>${r.hospede?esc(r.hospede)+' · ':''}${r.pessoas?r.pessoas+' px · ':''}${r.obs?esc(r.obs)+' · ':''}por ${esc(r.criado_por||'')}</small></div>
+      ${ativa?`<button class="ss-btn ghost" onclick="cancelarReserva(${r.id})">Cancelar</button>`:''}</div>`;
+  if(!lst.length && !_resFimAberto){ el.innerHTML=`<div style="display:flex;justify-content:flex-end;align-items:center;gap:12px;margin:-0.25rem 0 0.75rem;">${linkFim}${add}</div>`; return; }
   el.innerHTML=`<div class="res-box">
     <div class="fotos-dia-head" style="margin-bottom:4px;"><span>📝 Reservas manuais</span>${add}</div>
-    ${lst.map(r=>`<div class="res-row"><div><b>${esc(rotuloApto(r.hotel,r.apt))}</b> · entra ${fmtData(r.entrada)} · <b>sai ${fmtData(r.saida)}</b>
-      <small>${r.hospede?esc(r.hospede)+' · ':''}${r.pessoas?r.pessoas+' px · ':''}${r.obs?esc(r.obs)+' · ':''}por ${esc(r.criado_por||'')}</small></div>
-      <button class="ss-btn ghost" onclick="cancelarReserva(${r.id})">Cancelar</button></div>`).join('')}
+    ${lst.map(r=>linha(r,true)).join('')||'<div class="papel-sub" style="text-align:left;">Nenhuma reserva manual em andamento.</div>'}
+    ${_resFimAberto&&fim.length?`<div class="papel-sub" style="text-align:left;margin:10px 0 2px;">Encerradas</div><div style="opacity:.65">${fim.map(r=>linha(r,false)).join('')}</div>`:''}
+    ${linkFim?`<div style="margin-top:8px;">${linkFim}</div>`:''}
   </div>`;
 }
 // ── IN-HOUSE AUTOMÁTICO ───────────────────────────────────────────────────────
@@ -4431,14 +4442,48 @@ function renderCards(){
       }
       sec+=`<div class="apt-card ${emp&&!ih?'':'has-movement'}${foraEnx?' apt-foraenx':''}"><div class="apt-left apt-link" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openAptoHist(this.dataset.h,this.dataset.a)"><span class="apt-number">${apt}</span><span class="bed-config">${cfgLabel}</span></div><div class="apt-right"><div class="badges-row">${badgeFinal}</div>${rows}${chipsHtml}${_ready?`<button class="enx-toggle res" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openSaida('reserva',this.dataset.h,this.dataset.a,_pdfDate)">📝 Reserva manual</button>`:''}${ho&&!foraEnx?fotoEnxCardHTML(hotel,apt):''}${avisosAptoHTML(hotel,apt)}</div></div>`;
     });
-    if(sec)html+=`<div class="hotel-section"><div class="hotel-header">${hotel}</div>${sec}</div>`;
+    if(sec)html+=`<div class="hotel-section"><div class="hotel-header hh-flex"><span>${hotel}</span>${_pdfDate?`<button class="copiar-btn" data-h="${esc(hotel)}" onclick="copiarLista(this.dataset.h)">📋 Copiar</button>`:''}</div>${sec}</div>`;
   });
   let topo='';
   if(_hotelFilt && _pdfDate){
     const {tot,detalhes}=calcTotals();
     topo=enxovalDiaHTML(enxovalDoFiltro(tot,detalhes),_hotelFilt);
   }
-  root.innerHTML=topo+(any?html:`<div class="empty-state">Nenhum resultado encontrado.</div>`);
+  const copiarTodos=(_pdfDate&&any&&!_hotelFilt)?`<div class="copiar-todos"><button class="copiar-btn" onclick="copiarLista()">📋 Copiar lista de todos os hotéis</button></div>`:'';
+  root.innerHTML=topo+copiarTodos+(any?html:`<div class="empty-state">Nenhum resultado encontrado.</div>`);
+}
+
+// ── COPIAR LISTA (WhatsApp) ───────────────────────────────────────────────────
+// Texto simples por hotel: saídas, trocas (com quantos entram), chegadas e trocas in-house do dia.
+function textoListaHotel(hotel){
+  const sai=[],tro=[],che=[],ih=[];
+  Object.keys(ROOMS[hotel].apts).sort((a,b)=>parseInt(a)-parseInt(b)||a.localeCompare(b)).forEach(apt=>{
+    const k=hotel+'||'+apt, iL=_arr[k]||[], oL=_dep[k]||[];
+    const px=iL.length?(iL[0].guests||'?'):null;
+    const sem=oL.length&&aptoForaDoEnxoval(k)?' (sem enxoval)':'';
+    if(oL.length&&iL.length) tro.push(`${apt} (entra ${px} px)${sem}`);
+    else if(oL.length) sai.push(apt+sem);
+    else if(iL.length) che.push(`${apt} (${px} px)`);
+    else{ const st=estadoApto(hotel,apt,_pdfDate); if(st.estado==='ocupado'&&(st.devida||st.trocouHoje)) ih.push(apt); }
+  });
+  if(!sai.length&&!tro.length&&!che.length&&!ih.length) return '';
+  const l=[`*${hotel.toUpperCase()}*`];
+  if(sai.length) l.push('Saída: '+sai.join(', '));
+  if(tro.length) l.push('Troca: '+tro.join(', '));
+  if(che.length) l.push('Chegada: '+che.join(', '));
+  if(ih.length) l.push('Troca in-house: '+ih.join(', '));
+  return l.join('\n');
+}
+async function copiarLista(hotel){
+  if(!_pdfDate){showToast('Carregue o PDF do dia primeiro');return;}
+  const hoteis=hotel?[hotel]:hoteisAtivosOrdenados();
+  const blocos=hoteis.map(textoListaHotel).filter(Boolean);
+  if(!blocos.length){showToast(hotel?'Nenhum movimento em '+hotel+' hoje':'Nenhum movimento hoje');return;}
+  const txt=`*Lista ${fmtData(_pdfDate).substring(0,5)}*\n\n`+blocos.join('\n\n');
+  let ok=false;
+  try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){}
+  if(!ok){ try{ const t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); ok=document.execCommand('copy'); t.remove(); }catch(e){} }
+  showToast(ok?(hotel?'Lista do '+hotel+' copiada':'Lista de todos os hotéis copiada')+' · cole no WhatsApp':'Não consegui copiar');
 }
 // ── INICIALIZAÇÃO ───────────────────────────────────────────────────────────────
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',initApp);

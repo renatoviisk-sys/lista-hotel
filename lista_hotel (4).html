@@ -1997,6 +1997,8 @@ async function registrarTrocas(dia){
     rows.push({hotel:k.substring(0,i),apt:k.substring(i+2),dia,origem:man?'manual':'pdf',registrado_por:man?(_dep[k][0].por||'reserva manual'):null});
   });
   if(rows.length===0)return 0;
+  const ihMesmoDia=cache.trocas.filter(t=>String(t.dia)===dia&&t.origem==='inhouse'&&rows.some(r=>r.hotel===t.hotel&&r.apt===t.apt));
+  for(const t of ihMesmoDia){ const r=rows.find(r=>r.hotel===t.hotel&&r.apt===t.apt); await sb.from('trocas').update({origem:r.origem,registrado_por:r.registrado_por}).eq('id',t.id); }
   const {data,error}=await sb.from('trocas')
     .upsert(rows,{onConflict:'hotel,apt,dia',ignoreDuplicates:true})
     .select();
@@ -4117,12 +4119,17 @@ let HOTEL_TESTS=[
 ];
 let HOTEL_CLEAN_RE=new RegExp(HOTEL_TESTS.map(t=>t.r.source).join('|'),'gi');
 function aptKey(raw){return raw.replace(/^0+/,'').replace(/-\d+$/,'');}
+// O número do apto é o PRIMEIRO número depois do nome do hotel ("Tryp SL 06", "Comf 0202-3").
+// Antes procurava em toda a linha, e no dia 06 o "06" da data batia com o Tryp 06.
 function findMatch(line){
   for(const t of HOTEL_TESTS){
-    if(!t.r.test(line))continue;
+    const mh=line.match(t.r); if(!mh)continue;
     const hotelApts=ROOMS[t.h]?.apts;if(!hotelApts)continue;
-    const nums=(line.match(/\b\d{2,4}(?:-\d)?\b/g)||[]);
-    for(const num of nums){const key=aptKey(num);for(const apt of Object.keys(hotelApts)){if(aptKey(apt)===key)return{hotel:t.h,apt};}}
+    const depois=line.substring(mh.index+mh[0].length);
+    const num=(depois.match(/\b\d{1,4}(?:-\d)?\b/)||[])[0];
+    if(!num)continue;
+    const key=aptKey(num);
+    for(const apt of Object.keys(hotelApts)){if(aptKey(apt)===key)return{hotel:t.h,apt};}
   }
   return null;
 }

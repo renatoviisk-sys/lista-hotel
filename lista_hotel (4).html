@@ -1436,7 +1436,7 @@ body:not(.papel-dono) .so-dono{display:none !important;}
 <div id="app">
   <div class="tab-bar">
     <div class="tab active" onclick="switchTab('lista',this)">Lista do Dia</div>
-    <div class="tab" onclick="switchTab('lavanderia',this)">Lavanderia</div>
+    <div class="tab so-gerente" onclick="switchTab('lavanderia',this)">Lavanderia</div>
     <div class="tab" onclick="switchTab('manut',this)">Manutenção</div>
     <div class="tab so-gerente" onclick="switchTab('fechamento',this)">Financeiro</div>
     <div class="tab so-dono" onclick="switchTab('usuarios',this)">Usuários</div>
@@ -1956,7 +1956,7 @@ function switchTab(name,el){
   if(el) el.classList.add('active');
   document.getElementById('tab-'+name).classList.add('active');
   window.scrollTo(0,0);
-  if(name==='lavanderia'){ _lavMonth=mesLavPadrao(); renderLavanderia(); }
+  if(name==='lavanderia'){ if(!eGerente()){switchTab('lista',document.querySelector('.tab'));return;} _lavMonth=mesLavPadrao(); renderLavanderia(); }
   if(name==='manut') renderManut();
   if(name==='fechamento'){ if(!eGerente()){switchTab('lista',document.querySelector('.tab'));return;} abrirFechamentoMes(); }
   if(name==='usuarios'){ if(!eDono()){switchTab('lista',document.querySelector('.tab'));return;} renderUsuarios(); }
@@ -2096,6 +2096,7 @@ function lavNextMonth(){
 }
 // ── RENDER LAVANDERIA ───────────────────────────────────────────────────────────
 function renderLavanderia(){
+  if(_perfil&&!eGerente()){const el=document.getElementById('lav-content'); if(el)el.innerHTML=''; return;}
   if(!configurado()){
     document.getElementById('lav-content').innerHTML=`<div class="empty-state">⚙️ Configure o Supabase para usar o app (veja o GUIA-SUPABASE.md).</div>`;
     return;
@@ -3277,7 +3278,7 @@ function renderAptoHist(){
   ${estadoAptoTexto(hotel,apt)}
   ${papelSecaoApto(hotel,apt)}
   ${ctrlSecaoApto(hotel,apt)}
-  <div class="mt-section">
+  ${eGerente()?`<div class="mt-section">
     <div class="mt-section-head"><span class="mt-section-title">📈 Trocas nos últimos 6 meses</span></div>
     <div class="ah-meses">${resumo}</div>
   </div>
@@ -3292,7 +3293,7 @@ function renderAptoHist(){
     </div>
     <div class="ah-sub">${nT} troca${nT!==1?'s':''} · ${nL} limpeza${nL!==1?'s':''} · toque num dia para ver ou remover</div>
     <div class="ah-dias">${diasHtml}</div>
-  </div>
+  </div>`:''}
   <div class="mt-section">
     <div class="mt-section-head"><span class="mt-section-title">🔧 Reparos</span>
       <button class="mt-mini-btn" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openReparo(this.dataset.h,this.dataset.a)">+ Reparo</button></div>

@@ -943,6 +943,16 @@ html,body{
 .mt-del:hover{opacity:1;color:var(--red);}
 .mt-meta{font-size:11.5px;color:var(--t3);margin:5px 0 0 18px;line-height:1.55;}
 .mt-meta b{color:var(--t2);font-weight:600;}
+.cp-status{margin:6px 0 2px;display:flex;flex-direction:column;gap:4px;}
+.cp-pill{font-size:12px;padding:5px 10px;border-radius:10px;border:1px solid var(--amber-bdr,rgba(245,165,36,.35));background:var(--amber-dim,rgba(245,165,36,.1));color:var(--amber,#f5a524);}
+.cp-pill.ok{border-color:var(--green-bdr,rgba(52,199,89,.35));background:var(--green-dim,rgba(52,199,89,.1));color:var(--green,#34c759);}
+.cp-row{display:flex;gap:10px;align-items:flex-start;padding:12px 0;border-top:1px solid var(--b1);}
+.cp-row:first-child{border-top:none;}
+.cp-qtd{min-width:38px;height:38px;border-radius:10px;background:var(--bg-2,#1c1c1e);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:var(--t1);}
+.cp-info{flex:1;min-width:0;}
+.cp-info b{font-size:14px;color:var(--t1);}
+.cp-info small{display:block;color:var(--t3);font-size:12px;margin-top:3px;line-height:1.4;}
+.cp-acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
 .mt-age{
   display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:var(--r-pill);margin-left:4px;
   background:var(--amber-dim);color:var(--amber);border:1px solid var(--amber-bdr);vertical-align:1px;
@@ -1438,6 +1448,7 @@ body:not(.papel-dono) .so-dono{display:none !important;}
     <div class="tab active" onclick="switchTab('lista',this)">Lista do Dia</div>
     <div class="tab so-gerente" onclick="switchTab('lavanderia',this)">Lavanderia</div>
     <div class="tab" onclick="switchTab('manut',this)">Manutenção</div>
+    <div class="tab" id="tab-btn-compras" onclick="switchTab('compras',this)">Compras</div>
     <div class="tab so-gerente" onclick="switchTab('fechamento',this)">Financeiro</div>
     <div class="tab so-dono" onclick="switchTab('usuarios',this)">Usuários</div>
   </div>
@@ -1463,6 +1474,10 @@ body:not(.papel-dono) .so-dono{display:none !important;}
   <!-- TELA: FECHAMENTO DO MÊS (aberta pela Lavanderia) -->
   <div id="tab-fechamento" class="tab-content">
     <div id="fech-content"></div>
+  </div>
+  <!-- TAB: COMPRAS -->
+  <div id="tab-compras" class="tab-content">
+    <div id="compras-content"></div>
   </div>
   <!-- TAB: USUÁRIOS (só o dono) -->
   <div id="tab-usuarios" class="tab-content">
@@ -1549,6 +1564,13 @@ body:not(.papel-dono) .so-dono{display:none !important;}
     <textarea class="dialog-field" id="rp-desc" placeholder="Ex.: chuveiro não esquenta, trocar lâmpada do banheiro..."></textarea>
     <label>Foto do problema (opcional)</label>
     <div class="foto-input"><label class="foto-btn">📷 Tirar ou escolher foto<input type="file" id="rp-foto" accept="image/*" onchange="previewFoto('rp-foto','rp-foto-prev')"></label><div class="foto-prev" id="rp-foto-prev"></div></div>
+    <label class="cfg-check" style="margin-top:12px;"><input type="checkbox" id="rp-compra" onchange="document.getElementById('rp-compra-box').style.display=this.checked?'':'none'"> 🛒 Precisa comprar peça</label>
+    <div id="rp-compra-box" style="display:none;">
+      <div class="dialog-row">
+        <div style="flex:3"><label>O que comprar</label><input class="dialog-field" id="rp-compra-item" placeholder="Ex.: tampa de privada"></div>
+        <div style="flex:1"><label>Qtd</label><input class="dialog-field" id="rp-compra-qtd" type="number" min="1" value="1" inputmode="numeric"></div>
+      </div>
+    </div>
     <label>Seu nome</label>
     <input class="dialog-field" id="rp-nome" placeholder="Quem está registrando" autocomplete="name">
     <label>Colocado para arrumar em</label>
@@ -1784,7 +1806,7 @@ function avisoConfig(msg){
 }
 async function recarregarTudo(){
   await Promise.all([carregarCadastro(),carregarPin()]);
-  await Promise.all([carregarEntradas(), carregarFotosEnx(), carregarPapel(), carregarManutItens(), carregarManut(), carregarTrocas(), carregarLimpezas(), carregarListaAtual(), carregarOverrides(), carregarReservas()]);
+  await Promise.all([carregarEntradas(), carregarFotosEnx(), carregarPapel(), carregarManutItens(), carregarManut(), carregarTrocas(), carregarLimpezas(), carregarListaAtual(), carregarOverrides(), carregarReservas(), carregarCompras()]);
 }
 // O Supabase devolve no máximo 1000 linhas por consulta. Quando a tabela passa
 // disso, as trocas mais novas somem da Lavanderia. Aqui buscamos em páginas
@@ -1870,6 +1892,7 @@ function assinarTempoReal(){
     .on('postgres_changes',{event:'*',schema:'public',table:'apto_itens'},    ()=>recarregarDepois('papel',carregarPapel))
     .on('postgres_changes',{event:'*',schema:'public',table:'manut_itens'},   ()=>recarregarDepois('manut_itens',carregarManutItens))
     .on('postgres_changes',{event:'*',schema:'public',table:'manutencoes'},   ()=>recarregarDepois('manutencoes',carregarManut))
+    .on('postgres_changes',{event:'*',schema:'public',table:'compras'},       ()=>recarregarDepois('compras',carregarCompras))
     .on('postgres_changes',{event:'*',schema:'public',table:'trocas'},        ()=>recarregarDepois('trocas',carregarTrocas))
     .on('postgres_changes',{event:'*',schema:'public',table:'limpezas'},      ()=>recarregarDepois('limpezas',carregarLimpezas))
     .on('postgres_changes',{event:'*',schema:'public',table:'lista_atual'},   async()=>{try{await carregarListaAtual();}catch(e){} aplicarListaAtual();})
@@ -1882,12 +1905,16 @@ function abaAtiva(){
   if(document.getElementById('tab-fechamento').classList.contains('active'))return 'fechamento';
   if(document.getElementById('tab-config').classList.contains('active'))return 'config';
   if(document.getElementById('tab-apto').classList.contains('active'))return 'apto';
+  if(document.getElementById('tab-compras').classList.contains('active'))return 'compras';
+  if(document.getElementById('tab-usuarios').classList.contains('active'))return 'usuarios';
   return 'lista';
 }
 function rerenderCompartilhado(){
   renderLembretePdf();
   const aba=abaAtiva();
+  atualizarBadgeCompras();
   if(aba==='manut') renderManut();
+  else if(aba==='compras') renderCompras();
   else if(aba==='fechamento') renderFechamento();
   else if(aba==='config') renderConfig();
   else if(aba==='apto') renderAptoHist();
@@ -1958,6 +1985,7 @@ function switchTab(name,el){
   window.scrollTo(0,0);
   if(name==='lavanderia'){ if(!eGerente()){switchTab('lista',document.querySelector('.tab'));return;} _lavMonth=mesLavPadrao(); renderLavanderia(); }
   if(name==='manut') renderManut();
+  if(name==='compras') renderCompras();
   if(name==='fechamento'){ if(!eGerente()){switchTab('lista',document.querySelector('.tab'));return;} abrirFechamentoMes(); }
   if(name==='usuarios'){ if(!eDono()){switchTab('lista',document.querySelector('.tab'));return;} renderUsuarios(); }
   if(name==='config') renderConfig();
@@ -2367,8 +2395,9 @@ function mtCardsHTML(){
           <button class="mt-del" onclick="excluirReparo(${r.id})" title="Excluir">🗑</button>
         </div>
         <div class="mt-meta">${meta}</div>
+        ${comprasDoReparoHTML(r)}
         ${fotosHtml(r)}
-        <div class="mt-actions">${acts}</div>
+        <div class="mt-actions">${acts}${done?'':`<button class="mt-btn-ghost" onclick="novaCompra(${r.id})">🛒 Pedir compra</button>`}</div>
       </div>`;
     }).join('');
     cards+=`<div class="mt-apt">
@@ -2405,6 +2434,8 @@ function openReparo(hotel,apt){
   onRpHotel();
   if(apt) document.getElementById('rp-apto').value=apt;
   document.getElementById('rp-desc').value='';
+  document.getElementById('rp-compra').checked=false; document.getElementById('rp-compra-box').style.display='none';
+  document.getElementById('rp-compra-item').value=''; document.getElementById('rp-compra-qtd').value=1;
   limparFoto('rp-foto','rp-foto-prev');
   document.getElementById('rp-nome').value=nomeSalvo();
   document.getElementById('rp-data').value=todayKey();
@@ -2424,14 +2455,23 @@ async function salvarReparo(){
   const dia=document.getElementById('rp-data').value||todayKey();
   if(!descricao){showToast('Descreva o que precisa arrumar');document.getElementById('rp-desc').focus();return;}
   if(!nome){showToast('Coloque seu nome');document.getElementById('rp-nome').focus();return;}
+  const precisaComprar=document.getElementById('rp-compra').checked;
+  const itemCompra=document.getElementById('rp-compra-item').value.trim();
+  const qtdCompra=Math.max(1,parseInt(document.getElementById('rp-compra-qtd').value)||1);
+  if(precisaComprar&&!itemCompra){showToast('Diga o que precisa comprar');document.getElementById('rp-compra-item').focus();return;}
   const btn=document.getElementById('rp-salvar'); btn.disabled=true; btn.textContent='Salvando…';
   let foto=null;
   try{ foto=await enviarFoto('rp-foto','antes'); }
   catch(e){ btn.disabled=false; btn.textContent='Registrar'; showToast('Não consegui enviar a foto'); return; }
   const novo={hotel,apt,descricao,solicitado_por:nome,solicitado_em:dia}; if(foto) novo.foto_antes=foto;
-  const {error}=await sb.from('manutencoes').insert(novo);
+  const {data:repIns,error}=await sb.from('manutencoes').insert(novo).select();
   btn.disabled=false; btn.textContent='Registrar';
   if(error){showToast('Erro ao registrar o reparo');return;}
+  if(precisaComprar&&repIns&&repIns[0]){
+    const c=await sb.from('compras').insert({item:itemCompra,qtd:qtdCompra,hotel,apt,manutencao_id:repIns[0].id,pedido_por:nome,pedido_em:dia});
+    if(c.error) showToast('Reparo salvo, mas a compra não foi registrada');
+    await carregarCompras();
+  }
   salvarNome(nome);
   closeOv('ov-reparo');
   await carregarManut();
@@ -3268,7 +3308,7 @@ function renderAptoHist(){
       <span class="mt-dot ${r.resolvido_em?'ok':'pend'}"></span>
       <div><div class="ah-rep-desc">${esc(r.descricao)}</div>
       <div class="mt-meta" style="margin-left:0;">Aberto por <b>${esc(r.solicitado_por)}</b> em ${fmtData(r.solicitado_em)}${r.resolvido_em?` · <span class="mt-done-line">resolvido por <b>${esc(r.resolvido_por||'')}</b> em ${fmtData(r.resolvido_em)}</span>`:''}</div>
-      ${fotosHtml(r)}</div></div>`).join(''):'<div class="no-movement">Nenhum reparo registrado.</div>';
+      ${comprasDoReparoHTML(r)}${fotosHtml(r)}</div></div>`).join(''):'<div class="no-movement">Nenhum reparo registrado.</div>';
   const cfg=ROOMS[hotel]?.apts[apt];
   root.innerHTML=`
   <div class="lav-header">
@@ -4528,6 +4568,139 @@ async function copiarLista(hotel){
   showToast(ok?(hotel?'Lista do '+hotel+' copiada':'Lista de todos os hotéis copiada')+' · cole no WhatsApp':'Não consegui copiar');
 }
 
+
+// ── COMPRAS ───────────────────────────────────────────────────────────────────
+// Peças e materiais para manutenção. Podem estar ligadas a um reparo (e ao apto).
+// Fluxo: reparo pede a peça → quem compra dá baixa → o reparo mostra "peça comprada,
+// fazer a manutenção" → quem arruma marca o reparo como resolvido.
+cache.compras=[];
+let _cpVerComprados=false;
+async function carregarCompras(){
+  try{
+    const {data,error}=await sb.from('compras').select('*').order('id',{ascending:true}).range(0,1999);
+    if(error)throw error; cache.compras=data||[];
+  }catch(e){ cache.compras=[]; }
+  atualizarBadgeCompras();
+}
+function atualizarBadgeCompras(){
+  const t=document.getElementById('tab-btn-compras'); if(!t)return;
+  const n=(cache.compras||[]).filter(c=>!c.comprado_em).length;
+  t.textContent=n?`Compras (${n})`:'Compras';
+}
+function comprasDoReparoHTML(r){
+  const cs=(cache.compras||[]).filter(c=>c.manutencao_id===r.id); if(!cs.length)return '';
+  return `<div class="cp-status">${cs.map(c=>c.comprado_em
+    ?`<span class="cp-pill ok">✅ Peça comprada (${c.qtd}× ${esc(c.item)}) por ${esc(c.comprado_por||'')} em ${fmtData(c.comprado_em)}${r.resolvido_em?'':' · fazer a manutenção'}</span>`
+    :`<span class="cp-pill">🛒 Aguardando compra: ${c.qtd}× ${esc(c.item)}</span>`).join('')}</div>`;
+}
+function rotuloCompra(c){
+  const rep=c.manutencao_id?cache.manut.find(m=>m.id===c.manutencao_id):null;
+  let s=c.hotel&&c.apt?rotuloApto(c.hotel,c.apt):'Geral (sem apto)';
+  if(rep) s+=' · reparo: '+rep.descricao;
+  return s;
+}
+function renderCompras(){
+  const root=document.getElementById('compras-content'); if(!root)return;
+  if(!_ready){root.innerHTML=`<div class="empty-state">⚙️ Sem conexão com o banco.</div>`;return;}
+  const todas=cache.compras||[];
+  const pend=todas.filter(c=>!c.comprado_em).sort((a,b)=>String(a.pedido_em).localeCompare(String(b.pedido_em))||a.id-b.id);
+  const lim=addDias(todayKey(),-30);
+  const feitas=todas.filter(c=>c.comprado_em&&String(c.comprado_em)>=lim).sort((a,b)=>String(b.comprado_em).localeCompare(String(a.comprado_em))||b.id-a.id);
+  const linha=(c,feita)=>`<div class="cp-row">
+    <div class="cp-qtd">${c.qtd}×</div>
+    <div class="cp-info"><b>${esc(c.item)}</b>
+      <small>${esc(rotuloCompra(c))}${c.obs?' · '+esc(c.obs):''}</small>
+      <small>${feita?`✓ Comprado por <b>${esc(c.comprado_por||'')}</b> em ${fmtData(c.comprado_em)}`:`Pedido por ${esc(c.pedido_por||'')} em ${fmtData(c.pedido_em)} · ${txtDias(diasEntre(c.pedido_em,todayKey()))}`}</small></div>
+    <div class="cp-acts">${feita
+      ?`<button class="ss-btn ghost" onclick="desfazerCompra(${c.id})">Desfazer</button>`
+      :`<button class="ss-btn" onclick="darBaixaCompra(${c.id})">✓ Comprado</button><button class="ss-btn ghost" onclick="excluirCompra(${c.id})">🗑</button>`}</div>
+  </div>`;
+  root.innerHTML=`
+  <div class="mt-head"><div><div class="lav-month">Compras</div><div class="lav-sub">Peças e materiais para a manutenção dos aptos</div></div></div>
+  <div class="mt-section">
+    <div class="mt-section-head"><span class="mt-section-title">🛒 Para comprar (${pend.length})</span><button class="mt-mini-btn" onclick="novaCompra()">+ Compra</button></div>
+    ${pend.length?pend.map(c=>linha(c,false)).join(''):'<div class="no-movement">Nada para comprar agora. 🎉</div>'}
+  </div>
+  <div class="mt-section">
+    <div class="mt-section-head"><span class="mt-section-title">✅ Comprados nos últimos 30 dias (${feitas.length})</span>
+      ${feitas.length?`<button class="mt-mini-btn" onclick="_cpVerComprados=!_cpVerComprados;renderCompras()">${_cpVerComprados?'Ocultar':'Ver'}</button>`:''}</div>
+    ${_cpVerComprados?feitas.map(c=>linha(c,true)).join(''):''}
+  </div>`;
+}
+function novaCompra(manutId){
+  if(!_ready){showToast('Sem conexão com o banco');return;}
+  const rep=manutId?cache.manut.find(m=>m.id===manutId):null;
+  const hoteis=hoteisOrdenados();
+  const campos=`
+    ${rep?`<div class="dialog-quote">${esc(rotuloApto(rep.hotel,rep.apt))} · ${esc(rep.descricao)}</div>`:''}
+    <div class="dialog-row">
+      <div style="flex:3"><label>O que comprar</label><input class="dialog-field" id="cp-item" placeholder="Ex.: lâmpada LED, papel higiênico"></div>
+      <div style="flex:1"><label>Qtd</label><input class="dialog-field" id="cp-qtd" type="number" min="1" value="1" inputmode="numeric"></div>
+    </div>
+    ${rep?'':`<div class="dialog-row">
+      <div><label>Hotel (opcional)</label><select class="dialog-field" id="cp-hotel" onchange="cpOnHotel()"><option value="">Geral (sem apto)</option>${hoteis.map(h=>`<option value="${esc(h)}">${esc(h)}</option>`).join('')}</select></div>
+      <div><label>Apto</label><select class="dialog-field" id="cp-apto" disabled><option value="">–</option></select></div>
+    </div>`}
+    <label>Observação (opcional)</label><input class="dialog-field" id="cp-obs" placeholder="Ex.: modelo, loja, tamanho">
+    <label>Seu nome</label><input class="dialog-field" id="cp-nome" value="${esc(nomeSalvo())}">`;
+  montarDialogoSimples(rep?'Pedir compra para o reparo':'Nova compra',campos,'Adicionar',async()=>{
+    const item=document.getElementById('cp-item').value.trim(), qtd=Math.max(1,parseInt(document.getElementById('cp-qtd').value)||1);
+    const nome=document.getElementById('cp-nome').value.trim(), obs=document.getElementById('cp-obs').value.trim()||null;
+    if(!item){showToast('Diga o que precisa comprar');return false;}
+    if(!nome){showToast('Coloque seu nome');return false;}
+    const hotel=rep?rep.hotel:(document.getElementById('cp-hotel').value||null);
+    const apt=rep?rep.apt:(hotel?document.getElementById('cp-apto').value:null);
+    const {error}=await sb.from('compras').insert({item,qtd,hotel,apt,manutencao_id:rep?rep.id:null,obs,pedido_por:nome,pedido_em:todayKey()});
+    if(error){showToast('Erro ao salvar a compra');return false;}
+    salvarNome(nome); await carregarCompras(); rerenderCompartilhado();
+    showToast('Adicionado em Compras · '+qtd+'× '+item); return true;
+  });
+  setTimeout(()=>{const e=document.getElementById('cp-item'); if(e)e.focus();},60);
+}
+function cpOnHotel(){
+  const h=document.getElementById('cp-hotel').value, a=document.getElementById('cp-apto');
+  if(!h){a.innerHTML='<option value="">–</option>';a.disabled=true;return;}
+  a.disabled=false;
+  a.innerHTML=Object.keys(ROOMS[h].apts).sort((x,y)=>parseInt(x)-parseInt(y)).map(x=>`<option value="${x}">${x}</option>`).join('');
+}
+function darBaixaCompra(id){
+  const c=cache.compras.find(x=>x.id===id); if(!c)return;
+  const itens=cache.manutItens||[];
+  const sug=itens.find(i=>i.nome.toLowerCase().includes(c.item.toLowerCase())||c.item.toLowerCase().includes(i.nome.toLowerCase()));
+  const campos=`<div class="dialog-quote">${c.qtd}× ${esc(c.item)} · ${esc(rotuloCompra(c))}</div>
+    <label>Quem comprou</label><input class="dialog-field" id="bx-nome" value="${esc(nomeSalvo())}">
+    <label>Comprado em</label><input class="dialog-field" type="date" id="bx-data" value="${todayKey()}">
+    ${c.manutencao_id?'':`<label>Guardar no estoque de peças?</label><select class="dialog-field" id="bx-estoque"><option value="">Não</option>${itens.map(i=>`<option value="${i.id}"${sug&&sug.id===i.id?' selected':''}>Somar ${c.qtd} em: ${esc(i.nome)} (${i.quantidade} hoje)</option>`).join('')}</select>`}`;
+  montarDialogoSimples('Dar baixa na compra',campos,'✓ Comprado',async()=>{
+    const nome=document.getElementById('bx-nome').value.trim(), dia=document.getElementById('bx-data').value||todayKey();
+    if(!nome){showToast('Coloque seu nome');return false;}
+    const {error}=await sb.from('compras').update({comprado_por:nome,comprado_em:dia}).eq('id',id);
+    if(error){showToast('Erro ao dar baixa');return false;}
+    const est=document.getElementById('bx-estoque'); const itemId=est&&est.value?parseInt(est.value):null;
+    if(itemId){ await sb.rpc('adjust_manut_item',{p_id:itemId,p_delta:c.qtd}); await carregarManutItens(); }
+    salvarNome(nome);
+    logAcao('Compra feita',c.qtd+'× '+c.item+' · '+rotuloCompra(c),nome);
+    await carregarCompras(); rerenderCompartilhado();
+    showToast(c.manutencao_id?'Comprado · o reparo agora mostra "fazer a manutenção"':(itemId?'Comprado e somado no estoque':'Compra registrada')); return true;
+  });
+}
+function desfazerCompra(id){
+  const c=cache.compras.find(x=>x.id===id); if(!c)return;
+  confirmar('Voltar para "Para comprar"?',c.qtd+'× '+c.item+'. Se foi somado no estoque, ajuste a quantidade na Manutenção.','Voltar',async()=>{
+    const {error}=await sb.from('compras').update({comprado_por:null,comprado_em:null}).eq('id',id);
+    if(error){showToast('Erro');return;}
+    await carregarCompras(); rerenderCompartilhado();
+  });
+}
+function excluirCompra(id){
+  const c=cache.compras.find(x=>x.id===id); if(!c)return;
+  confirmar('Excluir esta compra?',c.qtd+'× '+c.item+' · '+rotuloCompra(c),'Excluir',async()=>{
+    const {error}=await sb.from('compras').delete().eq('id',id);
+    if(error){showToast('Erro ao excluir');return;}
+    logAcao('Compra excluída',c.qtd+'× '+c.item,nomeSalvo()||null);
+    await carregarCompras(); rerenderCompartilhado();
+  });
+}
 // ── LOGIN E PAPÉIS ────────────────────────────────────────────────────────────
 // Cada pessoa entra com usuário e senha (o login fica guardado no aparelho).
 // dono = Renato (vê tudo e cria usuários) · gerente = vê tudo · equipe = sem financeiro.

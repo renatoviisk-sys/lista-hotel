@@ -788,6 +788,9 @@ html,body{
 /* ══════════════════════════════════════════════════════════════
    LIMPEZA PRÓPRIA
    ══════════════════════════════════════════════════════════════ */
+.ir-limp-btn{display:block;width:100%;margin:-4px 0 16px;padding:11px 14px;border-radius:var(--r-md);border:1px solid var(--green-bdr,rgba(52,199,89,.35));
+  background:var(--green-dim,rgba(52,199,89,.1));color:var(--green,#34c759);font-family:var(--font);font-size:13.5px;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+.ir-topo-btn{float:right;font-family:var(--font);font-size:11.5px;font-weight:600;padding:4px 10px;border-radius:var(--r-pill);border:1px solid var(--b1);background:transparent;color:var(--t3);cursor:pointer;}
 .limpeza-section{
   background:var(--bg-1);
   border:1px solid var(--b1);
@@ -2172,6 +2175,8 @@ function renderLavanderia(){
     <div class="lav-total-card"><div class="lav-total-val lav-green">R$ ${fmtBRL(totalCadastrados*PRECO.adminPorApto)}</div><div class="lav-total-lbl">Administração</div><div class="lav-total-sub">R$ ${fmtBRL(PRECO.adminPorApto)} × ${totalCadastrados} aptos</div></div>
     <div class="lav-total-card"><div class="lav-total-val lav-green">R$ ${fmtBRL(totalTrocas*PRECO.trocaEnxoval)}</div><div class="lav-total-lbl">Troca de roupa</div><div class="lav-total-sub">R$ ${fmtBRL(PRECO.trocaEnxoval)} por troca</div></div>
   </div>`;
+  { const nLimp=cache.limpezas.filter(r=>String(r.dia).startsWith(month)).length;
+    if(nLimp) html+=`<button class="ir-limp-btn" onclick="irParaLimpezas()">🧹 Ir para limpezas (${nLimp}) ↓</button>`; }
   if(entries.length===0){
     html+=`<div class="lav-empty"><div class="lav-empty-icon">🧺</div>Nenhuma troca registrada em ${monthLabel}.<br>Carregue um PDF na aba Lista do Dia.</div>`;
   }else{
@@ -2205,8 +2210,8 @@ function renderLavanderia(){
     .sort((a,b)=>parseInt(a.apt)-parseInt(b.apt));
   const totalLimpezas=limpEntries.reduce((s,e)=>s+e.count,0);
   if(limpEntries.length>0){
-    html+=`<div class="limpeza-section">
-      <div class="limpeza-title">🧹 Limpeza própria · ${esc([...LIMPEZA_HOTEIS].join(', '))}<span class="limpeza-tag">R$ ${fmtBRL(totalLimpezas*PRECO.limpezaComf)}</span></div>
+    html+=`<div class="limpeza-section" id="lav-limpezas">
+      <div class="limpeza-title">🧹 Limpeza própria · ${esc([...LIMPEZA_HOTEIS].join(', '))}<span class="limpeza-tag">R$ ${fmtBRL(totalLimpezas*PRECO.limpezaComf)}</span><button class="ir-topo-btn" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ Topo</button></div>
       <div class="lav-total-grid lav-total-grid--sm">
         <div class="lav-total-card"><div class="lav-total-val lav-green">${totalLimpezas}</div><div class="lav-total-lbl">Limpezas no mês</div></div>
         <div class="lav-total-card"><div class="lav-total-val lav-green">R$ ${fmtBRL(totalLimpezas*PRECO.limpezaComf)}</div><div class="lav-total-lbl">Valor total</div><div class="lav-total-sub">R$ ${fmtBRL(PRECO.limpezaComf)} por limpeza</div></div>
@@ -3267,6 +3272,11 @@ async function apagarRegistrosDoDia(){
 // ── Histórico do apartamento ──────────────────────────────────────────────────
 let _aptoHist=null, _abaAntesApto='lista';
 let _scrollAntesApto=0;
+function irParaLimpezas(){
+  const el=document.getElementById('lav-limpezas'); if(!el)return;
+  const y=el.getBoundingClientRect().top+window.scrollY-12;
+  window.scrollTo({top:y,behavior:'smooth'});
+}
 function openAptoHist(hotel,apt){
   _abaAntesApto=abaAtiva(); if(_abaAntesApto==='apto')_abaAntesApto='lista';
   _scrollAntesApto=window.scrollY||document.documentElement.scrollTop||0;   // lembra onde estava

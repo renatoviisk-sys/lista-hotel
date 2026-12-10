@@ -1664,6 +1664,7 @@ body:not(.papel-dono) .so-dono{display:none !important;}
     <select class="dialog-field" id="ap-cfg">
       <option value="c">Casal</option>
       <option value="2s">2 de solteiro</option>
+      <option value="3s">3 de solteiro</option>
       <option value="cs">Casal + solteiro</option>
     </select>
     <label class="cfg-check"><input type="checkbox" id="ap-king"> Cama king (usa lençol king)</label>
@@ -1937,7 +1938,7 @@ let ROOMS={
   "Comft":{order:8,apts:{"106":"c","109":"cs","111":"2s","114":"c","206":"c","305":"cs","310":"c","311":"2s","316":"c","407":"2s","607":"2s","614":"c","705":"c","710":"c","803":"c","809":"c","810":"cs","1007":"cs"}},
   "Go Inn":{order:9,apts:{"101":"c","114":"c","117":"2s","119":"c","207":"2s","210":"2s","305":"cs","308":"2s","310":"2s","313":"2s","408":"2s","411":"c","413":"cs","418":"c","503":"c","506":"c","509":"c","512":"c","515":"2s","516":"c","517":"c","519":"c","603":"c","605":"cs","609":"cs","610":"2s","611":"c","617":"c","703":"cs","708":"c","715":"c","806":"c","815":"c","906":"c","909":"c","913":"2s","914":"c"}}
 };
-const CFG_LABEL={"c":"casal","2s":"2 solteiro","cs":"casal + solteiro"};
+const CFG_LABEL={"c":"casal","2s":"2 solteiro","3s":"3 solteiro","cs":"casal + solteiro"};
 let KING_APTS=new Set(["Tryp||06","Tryp||105","Tryp||207","Lets||1301","Lets||506","Comft||705","Comft||206"]);
 let SEM_ROSTO=new Set(["Comft","Go Inn"]);   // hotéis que NÃO levam mais toalha de rosto (só tapete)
 let PRECO={
@@ -1959,11 +1960,12 @@ function isKing(hotel,apt){return KING_APTS.has(hotel+'||'+apt);}
 // ── LINEN CALC ───────────────────────────────────────────────────────────────
 function calcLinen(config,guests,king=false,semRosto=false){
   let g=guests;
-  if(g==null){if(config==='c')g=2;else if(config==='2s')g=2;else if(config==='cs')g=3;}
+  if(g==null){if(config==='c')g=2;else if(config==='2s')g=2;else if(config==='3s')g=3;else if(config==='cs')g=3;}
   g=Math.max(1,g);
   let lc=0,lk=0,ls=0,f=0,t=0,tr=(semRosto?0:1),tp=1;
   if(config==='c'){if(king){lk=2;}else{lc=2;}f=2;}
   else if(config==='2s'){const beds=g>=2?2:1;ls=beds*2;f=beds*1;}
+  else if(config==='3s'){const beds=Math.min(3,g);ls=beds*2;f=beds*1;}   // 3 camas de solteiro: só as camas usadas
   else if(config==='cs'){if(king){lk=2;}else{lc=2;}f=2;if(g>=2){ls=2;f+=1;}}
   t=g;return{lc,lk,ls,f,t,tr,tp};
 }
@@ -2933,7 +2935,7 @@ function renderConfig(){
     const chips=apts.map(a=>{
       const cfg=ROOMS[h.nome].apts[a], k=KING_APTS.has(h.nome+'||'+a);
       return `<button class="cfg-apt" data-h="${esc(h.nome)}" data-a="${esc(a)}" onclick="openApto(this.dataset.h,this.dataset.a)">
-        <b>${esc(a)}</b><small>${({c:'casal','2s':'2 solt.',cs:'cas+solt'})[cfg]||cfg}${k?' · king':''}</small></button>`;
+        <b>${esc(a)}</b><small>${({c:'casal','2s':'2 solt.','3s':'3 solt.',cs:'cas+solt'})[cfg]||cfg}${k?' · king':''}</small></button>`;
     }).join('');
     const tags=[h.sem_rosto?'sem toalha de rosto':'',h.limpeza_propria?'cobra limpeza':''].filter(Boolean)
       .map(t=>`<span class="cfg-tag">${t}</span>`).join('');
@@ -3029,7 +3031,7 @@ async function salvarApto(){
     : await sb.from('aptos').upsert(Object.assign({hotel:c.hotel,apt},dados),{onConflict:'hotel,apt'});
   if(error){showToast('Erro ao salvar o apto');return;}
   closeOv('ov-apto'); await carregarCadastro(); _cadastroMudou=true; renderConfig();
-  logAcao(c.id?'Apto alterado':'Apto adicionado',c.hotel+' '+apt+' · '+({c:'casal','2s':'2 solteiro',cs:'casal + solteiro'})[dados.config]+(dados.king?' · king':'')+' · '+dados.controles_tv+' TV / '+dados.controles_ar+' ar');
+  logAcao(c.id?'Apto alterado':'Apto adicionado',c.hotel+' '+apt+' · '+({c:'casal','2s':'2 solteiro','3s':'3 solteiro',cs:'casal + solteiro'})[dados.config]+(dados.king?' · king':'')+' · '+dados.controles_tv+' TV / '+dados.controles_ar+' ar');
   showToast(c.id?'Apto atualizado':'Apto '+apt+' adicionado ao '+c.hotel);
 }
 function removerApto(){
@@ -3921,7 +3923,7 @@ function injetarReservas(){
   let mudou=false;
   cache.reservas.forEach(r=>{
     if(!ROOMS[r.hotel]||ROOMS[r.hotel].apts[r.apt]===undefined)return;
-    const k=r.hotel+'||'+r.apt, g=r.pessoas||(ROOMS[r.hotel].apts[r.apt]==='cs'?3:2);
+    const k=r.hotel+'||'+r.apt, g=r.pessoas||(['cs','3s'].includes(ROOMS[r.hotel].apts[r.apt])?3:2);
     const item={name:r.hospede||'Reserva manual',guests:g,manual:true,por:r.criado_por||null,rid:r.id};
     if(String(r.saida)===_pdfDate && !(_dep[k]&&_dep[k].length)){ _dep[k]=[item]; mudou=true; }
     if(String(r.entrada)===_pdfDate && !(_arr[k]&&_arr[k].length)){ _arr[k]=[item]; mudou=true; }
@@ -4151,7 +4153,7 @@ async function addSaidaManual(){
       const k=hotel+'||'+apt;
       if(!_dep[k])_dep[k]=[];
       if(_dep[k].length===0){
-        const gdef=ROOMS[hotel].apts[apt]==='cs'?3:2;
+        const gdef=['cs','3s'].includes(ROOMS[hotel].apts[apt])?3:2;
         _dep[k].push({name:'Saída manual',guests:gdef});
         await salvarListaAtual(document.getElementById('drop-label').textContent);
       }

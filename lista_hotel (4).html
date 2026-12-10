@@ -3266,15 +3266,21 @@ async function apagarRegistrosDoDia(){
 
 // ── Histórico do apartamento ──────────────────────────────────────────────────
 let _aptoHist=null, _abaAntesApto='lista';
+let _scrollAntesApto=0;
 function openAptoHist(hotel,apt){
   _abaAntesApto=abaAtiva(); if(_abaAntesApto==='apto')_abaAntesApto='lista';
+  _scrollAntesApto=window.scrollY||document.documentElement.scrollTop||0;   // lembra onde estava
   _aptoHist={hotel,apt,mes:_lavMonth||currentMonthKey()};
   switchTab('apto',null);
 }
 function voltarDoApto(){
-  const idx={lista:0,lavanderia:1,manut:2}[_abaAntesApto];
-  if(idx!==undefined) switchTab(_abaAntesApto,document.querySelectorAll('.tab')[idx]);
-  else switchTab(_abaAntesApto,null);
+  const btn=[...document.querySelectorAll('.tab')].find(t=>(t.getAttribute('onclick')||'').includes("'"+_abaAntesApto+"'"));
+  switchTab(_abaAntesApto,btn||null);
+  // volta para o mesmo ponto da lista (espera a tela ser desenhada)
+  const y=_scrollAntesApto;
+  const ir=()=>window.scrollTo(0,y);
+  requestAnimationFrame(()=>{ ir(); requestAnimationFrame(ir); });
+  setTimeout(ir,120);
 }
 function aptoMudarMes(d){ const nx=shiftMonth(_aptoHist.mes,d); if(nx>currentMonthKey())return; _aptoHist.mes=nx; renderAptoHist(); }
 function renderAptoHist(){

@@ -212,8 +212,8 @@ html,body{
   font-size:10px;
   font-weight:600;
   color:var(--t3);
-  text-transform:uppercase;
-  letter-spacing:0.09em;
+  text-transform:none;
+  letter-spacing:0;
   margin-bottom:7px;
 }
 .metric-value{
@@ -237,8 +237,8 @@ html,body{
 .enxoval-title{
   font-size:10px;
   font-weight:700;
-  letter-spacing:0.12em;
-  text-transform:uppercase;
+  letter-spacing:0;
+  text-transform:none;
   color:var(--t3);
   margin-bottom:1rem;
 }
@@ -324,8 +324,8 @@ html,body{
   font-weight:700;
   color:var(--t3);
   margin-bottom:0.875rem;
-  text-transform:uppercase;
-  letter-spacing:0.1em;
+  text-transform:none;
+  letter-spacing:0;
 }
 .detalhamento-item{
   display:flex;
@@ -420,8 +420,8 @@ html,body{
 .hotel-header{
   font-size:10px;
   font-weight:700;
-  letter-spacing:0.12em;
-  text-transform:uppercase;
+  letter-spacing:0;
+  text-transform:none;
   color:var(--t3);
   padding:0 2px 10px;
   margin-bottom:8px;
@@ -472,7 +472,7 @@ html,body{
   text-align:center;
   line-height:1.4;
   max-width:56px;
-  text-transform:uppercase;
+  text-transform:none;
   letter-spacing:0.04em;
 }
 .apt-right{flex:1;min-width:0;}
@@ -572,8 +572,8 @@ html,body{
 .enx-hotel-name{
   font-size:12px;
   font-weight:700;
-  letter-spacing:0.08em;
-  text-transform:uppercase;
+  letter-spacing:0;
+  text-transform:none;
   color:var(--t1);
 }
 .enx-hotel-apts{
@@ -736,8 +736,8 @@ html,body{
   font-size:9px;
   font-weight:600;
   color:var(--t3);
-  text-transform:uppercase;
-  letter-spacing:0.06em;
+  text-transform:none;
+  letter-spacing:0;
   margin-top:3px;
 }
 .lav-apt-right{flex:1;}
@@ -763,8 +763,8 @@ html,body{
   color:var(--t3);
   text-align:right;
   margin-top:3px;
-  text-transform:uppercase;
-  letter-spacing:0.06em;
+  text-transform:none;
+  letter-spacing:0;
 }
 .lav-history{display:flex;flex-wrap:wrap;gap:4px;align-items:center;}
 .lav-day-chip{
@@ -802,8 +802,8 @@ html,body{
 .limpeza-title{
   font-size:10px;
   font-weight:700;
-  letter-spacing:0.12em;
-  text-transform:uppercase;
+  letter-spacing:0;
+  text-transform:none;
   color:var(--t3);
   margin-bottom:1rem;
   display:flex;
@@ -866,7 +866,7 @@ html,body{
   padding:1.1rem 1.25rem 1.25rem;margin-bottom:1.5rem;box-shadow:var(--sh-sm);
 }
 .mt-section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:0.9rem;}
-.mt-section-title{font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--t3);}
+.mt-section-title{font-size:10px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--t3);}
 .mt-mini-btn{
   font-size:11px;font-family:var(--font);font-weight:600;padding:5px 11px;border-radius:var(--r-pill);
   border:1px solid var(--b1);background:var(--bg-2);color:var(--t2);cursor:pointer;
@@ -901,7 +901,7 @@ html,body{
 .mt-metric-val{font-size:26px;font-weight:700;letter-spacing:-0.03em;line-height:1;color:var(--t1);}
 .mt-metric-val.amber{color:var(--amber);}
 .mt-metric-val.green{color:var(--green);}
-.mt-metric-lbl{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:0.08em;margin-top:7px;}
+.mt-metric-lbl{font-size:10px;font-weight:600;color:var(--t3);text-transform:none;letter-spacing:0;margin-top:7px;}
 .mt-seg{display:flex;background:var(--bg-1);border:1px solid var(--b1);border-radius:var(--r-pill);padding:3px;margin-bottom:0.875rem;}
 .mt-seg button{
   flex:1;padding:8px 0;border:none;border-radius:var(--r-pill);background:transparent;color:var(--t3);
@@ -1039,7 +1039,7 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
   background:linear-gradient(135deg,rgba(52,211,153,0.14) 0%,var(--bg-1) 70%);border:1px solid var(--sage-bdr);
   border-radius:var(--r-lg);padding:1.25rem;text-align:center;margin-bottom:10px;box-shadow:var(--sh-sm);
 }
-.fech-total-lbl{font-size:10px;font-weight:700;letter-spacing:0.12em;text-transform:uppercase;color:var(--t3);}
+.fech-total-lbl{font-size:10px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--t3);}
 .fech-total-val{font-size:34px;font-weight:700;color:var(--sage);letter-spacing:-0.03em;margin-top:6px;line-height:1;}
 .lav-total-val.val-neg{color:var(--red);}
 .lav-total-grid .lav-total-val{font-size:20px;}
@@ -1051,11 +1051,11 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
 .fech-download:disabled{opacity:.6;cursor:default;}
 .fech-table{background:var(--bg-1);border:1px solid var(--b1);border-radius:var(--r-md);overflow:hidden;box-shadow:var(--sh-sm);}
 .fech-head,.fech-row{display:grid;grid-template-columns:1fr 56px 48px 92px;gap:6px;align-items:center;padding:9px 12px;}
-.fech-head{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--t3);border-bottom:1px solid var(--b1);}
+.fech-head{font-size:10px;font-weight:700;text-transform:none;letter-spacing:0;color:var(--t3);border-bottom:1px solid var(--b1);}
 .fech-head span:not(:first-child){text-align:right;}
 .fech-hotel{
-  display:flex;justify-content:space-between;padding:10px 12px 6px;font-size:10px;font-weight:700;letter-spacing:0.12em;
-  text-transform:uppercase;color:var(--t3);background:var(--bg-0);border-top:1px solid var(--b0);
+  display:flex;justify-content:space-between;padding:10px 12px 6px;font-size:10px;font-weight:700;letter-spacing:0;
+  text-transform:none;color:var(--t3);background:var(--bg-0);border-top:1px solid var(--b0);
 }
 .fech-hotel span:last-child{color:var(--t2);letter-spacing:0;}
 .fech-row{border-top:1px solid var(--b0);cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .15s;}
@@ -1087,7 +1087,7 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
 .cfg-apt small{font-size:9px;color:var(--t3);font-weight:500;}
 .cfg-apt.add{border-style:dashed;border-color:var(--b2);color:var(--amber);}
 .cfg-precos{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;}
-.cfg-precos label{font-size:10px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:0.05em;display:flex;flex-direction:column;gap:6px;}
+.cfg-precos label{font-size:10px;font-weight:600;color:var(--t3);text-transform:none;letter-spacing:0;display:flex;flex-direction:column;gap:6px;}
 .dialog-form label.cfg-check{
   display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:14px;font-weight:500;color:var(--t1);
   margin:14px 0 0;cursor:pointer;
@@ -1138,7 +1138,7 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
 }
 .ah-mes.active{border-color:var(--indigo-bdr);background:var(--indigo-dim);}
 .ah-mes b{font-size:15px;}
-.ah-mes small{font-size:10px;color:var(--t3);text-transform:uppercase;}
+.ah-mes small{font-size:10px;color:var(--t3);text-transform:none;}
 .ah-mes em{font-size:9px;color:var(--sage);font-style:normal;}
 .ah-bar{width:8px;height:44px;background:var(--bg-3);border-radius:4px;display:flex;align-items:flex-end;overflow:hidden;}
 .ah-bar span{display:block;width:100%;background:var(--violet);border-radius:4px;}
@@ -1189,7 +1189,7 @@ textarea.dialog-field{resize:vertical;min-height:84px;line-height:1.45;}
 .papel-step:disabled{opacity:.3;cursor:default;}
 .papel-qtd{min-width:96px;text-align:center;font-size:40px;font-weight:700;color:var(--amber);line-height:1;cursor:pointer;letter-spacing:-0.03em;}
 .papel-box.low .papel-qtd{color:var(--red);}
-.papel-qtd small{display:block;font-size:11px;font-weight:600;color:var(--t3);letter-spacing:0.06em;text-transform:uppercase;margin-top:6px;}
+.papel-qtd small{display:block;font-size:11px;font-weight:600;color:var(--t3);letter-spacing:0;text-transform:none;margin-top:6px;}
 .papel-sub{font-size:12px;color:var(--t3);text-align:center;margin-top:12px;}
 .papel-sub b{color:var(--t2);}
 .papel-box.low .papel-sub{color:var(--red);}
@@ -1411,7 +1411,7 @@ body:not(.papel-dono) .so-dono{display:none !important;}
 .btn-add-saida:hover{background:rgba(52,211,153,0.17);}
 .btn-add-saida:active{opacity:.75;}
 .dialog-form{text-align:left;}
-.dialog-form label{display:block;font-size:11px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:0.06em;margin:14px 0 6px;}
+.dialog-form label{display:block;font-size:11px;font-weight:600;color:var(--t3);text-transform:none;letter-spacing:0;margin:14px 0 6px;}
 .dialog-field{
   width:100%;padding:11px 12px;border-radius:var(--r-md);
   border:1px solid var(--b1);background:var(--bg-3);color:var(--t1);
@@ -1478,9 +1478,108 @@ body:not(.papel-dono) .so-dono{display:none !important;}
 .quiet-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;padding:0 12px 12px;}
 .q-chip{display:flex;align-items:center;justify-content:space-between;gap:4px;padding:8px 8px 8px 10px;border-radius:10px;background:var(--bg-2,#1c1c1e);border:1px solid var(--b1);}
 .q-num{font-size:15px;font-weight:700;color:var(--t1);cursor:pointer;line-height:1.15;}
-.q-num small{display:block;font-size:9.5px;font-weight:600;color:var(--t3);text-transform:uppercase;letter-spacing:.03em;}
+.q-num small{display:block;font-size:9.5px;font-weight:600;color:var(--t3);text-transform:none;letter-spacing:.03em;}
 .q-res{background:transparent;border:none;font-size:15px;padding:4px;cursor:pointer;opacity:.55;}
 .q-res:hover{opacity:1;}
+
+/* ══ VISUAL v3: "lençol limpo" — tema claro, ipê como cor da marca, placas de porta ══ */
+:root{
+  --bg-base:#E9ECEF; --bg-0:#E9ECEF; --bg-1:#FFFFFF; --bg-2:#F3F5F7; --bg-3:#E6E9ED; --bg-hover:#EEF1F4;
+  --b0:#E3E7EB; --b1:#DCE1E6; --b2:#C9D0D7; --b3:#AEB7C1;
+  --t1:#16202F; --t2:#4A5566; --t3:#7B8594;
+  --indigo:#3563D9; --indigo-dim:#E9EFFC; --indigo-bdr:#BFD0F5;
+  --green:#178A5E; --green-dim:#E5F5EE; --green-bdr:#B5E2CF;
+  --red:#CC3D3D; --red-dim:#FBEAEA; --red-bdr:#F1C4C4;
+  --amber:#D99A00; --amber-dim:#FFF4D6; --amber-bdr:#F5DC92;
+  --violet:#6E56CF; --violet-dim:#EFEBFC; --violet-bdr:#D3C9F4;
+  --sage:#178A5E; --sage-dim:#E5F5EE; --sage-bdr:#B5E2CF;
+  --ipe:#F2B705; --ipe-ink:#2A1F00;
+  --sh-sm:0 1px 2px rgba(22,32,47,.06);
+  --sh-md:0 4px 14px rgba(22,32,47,.08);
+  --sh-lg:0 14px 40px rgba(22,32,47,.14);
+  --font:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,system-ui,sans-serif;
+}
+html,body{background:var(--bg-0) !important;color:var(--t1);}
+body{-webkit-font-smoothing:antialiased;}
+/* barra de cima */
+.top-bar{background:rgba(255,255,255,.9) !important;border-bottom:1px solid var(--b1);box-shadow:0 1px 0 rgba(22,32,47,.03);}
+.marca{color:var(--t1);font-size:18px;}
+.marca span{color:var(--ipe);text-shadow:0 0 0 var(--ipe);}
+.top-bar .cfg-gear{background:var(--bg-2);border-color:var(--b1);color:var(--t2);}
+/* abas de baixo */
+.tab-bar{background:rgba(255,255,255,.94) !important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-top:1px solid var(--b1);box-shadow:0 -6px 20px rgba(22,32,47,.06);}
+.tab{color:var(--t3) !important;}
+.tab.active{background:var(--amber-dim) !important;color:var(--ipe-ink) !important;font-weight:700;}
+.tab .tab-ico{filter:grayscale(1);opacity:.55;}
+.tab.active .tab-ico{filter:none;opacity:1;}
+/* botões principais no ipê */
+.btn-primary,.ss-btn:not(.ghost),.mt-fab,#lg-btn{background:var(--ipe) !important;color:var(--ipe-ink) !important;border:none !important;box-shadow:0 2px 0 rgba(42,31,0,.12);}
+.ss-btn.ghost,.btn-cancel,.mt-btn-ghost,.copiar-btn{background:var(--bg-1);border:1px solid var(--b2);color:var(--t2);}
+.dialog-field,#search-input,input.dialog-field,select.dialog-field{background:var(--bg-1) !important;border:1px solid var(--b2) !important;color:var(--t1) !important;}
+.dialog-field:focus,#search-input:focus{border-color:var(--ipe) !important;box-shadow:0 0 0 3px rgba(242,183,5,.25) !important;outline:none;}
+.dialog,.overlay .dialog{background:var(--bg-1) !important;border:1px solid var(--b1);box-shadow:var(--sh-lg);}
+#login-tela{background:var(--bg-0) !important;}
+.login-box{background:var(--bg-1);padding:28px 24px;border-radius:20px;box-shadow:var(--sh-md);border:1px solid var(--b1);}
+.marca-grande{font-size:22px !important;margin-bottom:14px !important;}
+/* o dia como título */
+.dia-hero{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 2px 14px;}
+.dia-sem{font-size:14px;font-weight:600;color:var(--t3);}
+.dia-data{font-size:30px;font-weight:800;letter-spacing:-0.03em;line-height:1.05;color:var(--t1);}
+.dia-hero .btn-apagar-dia{width:38px;height:38px;border-radius:12px;padding:0;background:var(--bg-1);border:1px solid var(--b1);font-size:15px;}
+.dia-strip{display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg-1);border:1px solid var(--b1);border-radius:16px;margin-bottom:14px;box-shadow:var(--sh-sm);overflow:hidden;}
+.ds-item{padding:12px 6px 11px;text-align:center;border-left:1px solid var(--b0);position:relative;}
+.ds-item:first-child{border-left:none;}
+.ds-item b{display:block;font-size:24px;font-weight:800;letter-spacing:-0.02em;color:var(--t1);line-height:1.1;}
+.ds-item span{font-size:11.5px;color:var(--t3);font-weight:600;}
+.ds-item::after{content:'';position:absolute;left:30%;right:30%;bottom:0;height:3px;border-radius:3px 3px 0 0;}
+.ds-out::after{background:var(--red);} .ds-in::after{background:var(--green);} .ds-both::after{background:var(--ipe);}
+/* enxoval do dia */
+.enxoval-section{background:var(--bg-1) !important;border:1px solid var(--b1) !important;box-shadow:var(--sh-sm) !important;border-radius:16px !important;}
+.enxoval-section::before{display:none !important;}
+.enxoval-title{color:var(--t1) !important;text-transform:none !important;letter-spacing:-0.01em !important;font-size:15px !important;font-weight:700 !important;}
+.enxoval-item{background:var(--bg-2) !important;border:1px solid var(--b0) !important;}
+.enxoval-val{color:var(--t1) !important;}
+.enxoval-lbl{color:var(--t3) !important;}
+/* hotéis */
+.hotel-header{font-size:20px !important;font-weight:800 !important;letter-spacing:-0.02em !important;text-transform:none !important;color:var(--t1) !important;border-bottom:none !important;padding:4px 2px 8px !important;margin-top:8px;}
+.hh-nome small{display:block;font-size:12px;font-weight:600;color:var(--t3);letter-spacing:0;margin-top:1px;}
+/* aptos: placa de porta com faixa da cor do movimento */
+.apt-card{background:var(--bg-1) !important;border:1px solid var(--b1) !important;box-shadow:var(--sh-sm) !important;border-radius:16px !important;padding:0 !important;position:relative;}
+.apt-left{background:var(--bg-2);min-width:76px !important;padding:14px 8px;border-right:1px solid var(--b0) !important;margin-right:0 !important;position:relative;}
+.apt-left::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--b2);}
+.mv-out .apt-left::before{background:var(--red);}
+.mv-in .apt-left::before{background:var(--green);}
+.mv-both .apt-left::before{background:var(--ipe);}
+.mv-house .apt-left::before{background:var(--indigo);}
+.mv-devida .apt-left::before{background:repeating-linear-gradient(180deg,var(--indigo) 0 8px,var(--ipe) 8px 16px);}
+.mv-vago .apt-left::before{background:var(--b2);}
+.apt-number{font-size:22px !important;font-weight:800 !important;letter-spacing:-0.03em !important;color:var(--t1) !important;}
+.bed-config{color:var(--t3) !important;font-size:10px !important;text-transform:none !important;letter-spacing:0 !important;max-width:64px !important;}
+.apt-right{padding:12px 14px !important;}
+.guest-name{color:var(--t1) !important;font-weight:600;}
+.guest-meta{color:var(--t3) !important;}
+.chip{background:var(--amber-dim) !important;color:#7A5600 !important;border:1px solid var(--amber-bdr) !important;font-weight:600;}
+.type-badge{font-weight:700 !important;}
+.badge-both{background:var(--amber-dim) !important;color:#8A6200 !important;border-color:var(--amber-bdr) !important;}
+.badge-empty,.badge-vago{background:var(--bg-2) !important;color:var(--t3) !important;border-color:var(--b1) !important;}
+.enx-toggle.res{border-color:var(--b2) !important;color:var(--t3) !important;}
+/* aptos parados */
+.quiet-box{background:transparent !important;border:1px dashed var(--b2) !important;}
+.quiet-box summary{color:var(--t2) !important;}
+.q-chip{background:var(--bg-1) !important;border:1px solid var(--b1) !important;box-shadow:var(--sh-sm);}
+/* avisos e filtros */
+.avisos-resumo{background:var(--amber-dim) !important;border-color:var(--amber-bdr) !important;color:#7A5600 !important;}
+.avisos-resumo b{color:#7A5600 !important;}
+.filter-btn{background:var(--bg-1);border:1px solid var(--b1);color:var(--t2);}
+.filter-btn.active{background:var(--t1) !important;color:#fff !important;border-color:var(--t1) !important;}
+#drop-zone{background:var(--bg-1) !important;border-color:var(--b2) !important;}
+#drop-zone::before{display:none;}
+/* títulos de seção sem maiúsculas */
+.mt-section-title,.limpeza-title,.lav-total-label,.metric-label{text-transform:none !important;letter-spacing:-0.005em !important;}
+.mt-section,.lav-total-card,.limpeza-section,.res-box,.metric{background:var(--bg-1) !important;border:1px solid var(--b1) !important;box-shadow:var(--sh-sm) !important;}
+.sync-pill{background:var(--green-dim);border:1px solid var(--green-bdr);color:var(--green);}
+:focus-visible{outline:2px solid var(--ipe);outline-offset:2px;}
+@media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important;}}
 </style>
 </head>
 <body>
@@ -4504,12 +4603,14 @@ function renderUI(){
   const{tot:lin,detalhes}=calcTotals();
   _detalhes=detalhes;
   document.getElementById('results').innerHTML=`
-  ${_pdfDate?`<div class="date-banner"><span class="date-banner-icon">📅</span><span>${formatPdfDate(_pdfDate)}</span><button class="btn-apagar-dia" onclick="apagarRegistrosDoDia()" title="Para quando o PDF carregado estava errado">🗑 Apagar registros do dia</button></div>`:''}
-  <div class="summary-grid">
-    <div class="metric"><div class="metric-label">Chegadas</div><div class="metric-value">${tIn}</div></div>
-    <div class="metric"><div class="metric-label">Saídas</div><div class="metric-value">${tOut}</div></div>
-    <div class="metric"><div class="metric-label">Troca</div><div class="metric-value">${tBoth}</div></div>
-    <div class="metric"><div class="metric-label">Aptos</div><div class="metric-value">${total}</div></div>
+  ${_pdfDate?(()=>{const d=new Date(_pdfDate+'T12:00:00');const sem=d.toLocaleDateString('pt-BR',{weekday:'long'});const dia=d.toLocaleDateString('pt-BR',{day:'numeric',month:'long'});
+    return `<div class="dia-hero"><div><div class="dia-sem">${sem.charAt(0).toUpperCase()+sem.slice(1)}</div><div class="dia-data">${dia}</div></div>
+      <button class="btn-apagar-dia" onclick="apagarRegistrosDoDia()" title="Para quando o PDF carregado estava errado">🗑</button></div>`;})():''}
+  <div class="dia-strip">
+    <div class="ds-item ds-out"><b>${tOut}</b><span>saídas</span></div>
+    <div class="ds-item ds-in"><b>${tIn}</b><span>chegadas</span></div>
+    <div class="ds-item ds-both"><b>${tBoth}</b><span>trocas</span></div>
+    <div class="ds-item"><b>${total}</b><span>aptos</span></div>
   </div>
   <div id="enxoval-dia-root">${enxovalDiaHTML(lin)}</div>
   <div id="inhouse-root">${inhouseResumoHTML()}</div>
@@ -4598,14 +4699,16 @@ function renderCards(){
         quietos.push(`<div class="q-chip"><span class="apt-link q-num" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openAptoHist(this.dataset.h,this.dataset.a)">${apt}<small>${vago?'vago':cfgLabel}</small></span>${_ready?`<button class="q-res" title="Reserva manual" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openSaida('reserva',this.dataset.h,this.dataset.a,_pdfDate)">📝</button>`:''}</div>`);
         return;
       }
-      sec+=`<div class="apt-card ${emp&&!ih?'':'has-movement'}${foraEnx?' apt-foraenx':''}"><div class="apt-left apt-link" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openAptoHist(this.dataset.h,this.dataset.a)"><span class="apt-number">${apt}</span><span class="bed-config">${cfgLabel}</span></div><div class="apt-right"><div class="badges-row">${badgeFinal}</div>${rows}${chipsHtml}${_ready?`<button class="enx-toggle res" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openSaida('reserva',this.dataset.h,this.dataset.a,_pdfDate)">📝 Reserva manual</button>`:''}${ho&&!foraEnx?fotoEnxCardHTML(hotel,apt):''}${avisosHtml}</div></div>`;
+      const mv=both?'mv-both':ho?'mv-out':hi?'mv-in':ih?(badgeFinal.includes('badge-devida')?'mv-devida':'mv-house'):(badgeFinal.includes('badge-vago')?'mv-vago':'mv-none');
+      sec+=`<div class="apt-card ${mv} ${emp&&!ih?'':'has-movement'}${foraEnx?' apt-foraenx':''}"><div class="apt-left apt-link" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openAptoHist(this.dataset.h,this.dataset.a)"><span class="apt-number">${apt}</span><span class="bed-config">${cfgLabel}</span></div><div class="apt-right"><div class="badges-row">${badgeFinal}</div>${rows}${chipsHtml}${_ready?`<button class="enx-toggle res" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="openSaida('reserva',this.dataset.h,this.dataset.a,_pdfDate)">📝 Reserva manual</button>`:''}${ho&&!foraEnx?fotoEnxCardHTML(hotel,apt):''}${avisosHtml}</div></div>`;
     });
     if(quietos.length){
       sec+=`<details class="quiet-box"${_quietAberto[hotel]?' open':''} ontoggle="_quietAberto['${esc(hotel)}']=this.open">
         <summary>Sem movimento hoje · ${quietos.length} apto${quietos.length>1?'s':''}</summary>
         <div class="quiet-grid">${quietos.join('')}</div></details>`;
     }
-    if(sec)html+=`<div class="hotel-section"><div class="hotel-header hh-flex"><span>${hotel}</span>${_pdfDate?`<button class="copiar-btn" data-h="${esc(hotel)}" onclick="copiarLista(this.dataset.h)">📋 Copiar</button>`:''}</div>${sec}</div>`;
+    const nMov=Object.keys(ROOMS[hotel].apts).filter(a=>{const k=hotel+'||'+a;return (_arr[k]||[]).length||(_dep[k]||[]).length;}).length;
+    if(sec)html+=`<div class="hotel-section"><div class="hotel-header hh-flex"><span class="hh-nome">${hotel}${_pdfDate?`<small>${nMov?nMov+' com movimento':'sem movimento hoje'}</small>`:''}</span>${_pdfDate?`<button class="copiar-btn" data-h="${esc(hotel)}" onclick="copiarLista(this.dataset.h)">📋 Copiar</button>`:''}</div>${sec}</div>`;
   });
   let topo='';
   if(_hotelFilt && _pdfDate){

@@ -1580,7 +1580,42 @@ body{-webkit-font-smoothing:antialiased;}
 .sync-pill{background:var(--green-dim);border:1px solid var(--green-bdr);color:var(--green);}
 :focus-visible{outline:2px solid var(--ipe);outline-offset:2px;}
 @media (prefers-reduced-motion:reduce){*{transition:none !important;animation:none !important;}}
+
+/* ══ TEMA ESCURO (botão 🌙) — mesmo desenho do v3 com fundo preto ══ */
+html.tema-escuro{
+  --bg-base:#0B0D11; --bg-0:#0B0D11; --bg-1:#161A21; --bg-2:#1D222B; --bg-3:#262C36; --bg-hover:#222833;
+  --b0:rgba(255,255,255,.06); --b1:rgba(255,255,255,.09); --b2:rgba(255,255,255,.15); --b3:rgba(255,255,255,.24);
+  --t1:#EEF1F5; --t2:#A9B1BD; --t3:#6E7684;
+  --indigo:#7FA2FF; --indigo-dim:rgba(127,162,255,.13); --indigo-bdr:rgba(127,162,255,.3);
+  --green:#3CCB8E; --green-dim:rgba(60,203,142,.12); --green-bdr:rgba(60,203,142,.3);
+  --red:#F07272; --red-dim:rgba(240,114,114,.12); --red-bdr:rgba(240,114,114,.3);
+  --amber:#F2B705; --amber-dim:rgba(242,183,5,.13); --amber-bdr:rgba(242,183,5,.32);
+  --violet:#A894FF; --violet-dim:rgba(168,148,255,.12); --violet-bdr:rgba(168,148,255,.3);
+  --sage:#3CCB8E; --sage-dim:rgba(60,203,142,.12); --sage-bdr:rgba(60,203,142,.3);
+  --sh-sm:0 1px 2px rgba(0,0,0,.4); --sh-md:0 6px 18px rgba(0,0,0,.45); --sh-lg:0 16px 44px rgba(0,0,0,.6);
+  color-scheme:dark;
+}
+html.tema-escuro .top-bar{background:rgba(11,13,17,.88) !important;box-shadow:none;}
+html.tema-escuro .tab-bar{background:rgba(22,26,33,.94) !important;box-shadow:0 -6px 20px rgba(0,0,0,.35);}
+html.tema-escuro .tab.active{background:var(--amber-dim) !important;color:var(--ipe) !important;}
+html.tema-escuro .chip{color:#F5CB4A !important;}
+html.tema-escuro .badge-both{color:#F5CB4A !important;}
+html.tema-escuro .avisos-resumo,html.tema-escuro .avisos-resumo b{color:#F5CB4A !important;}
+html.tema-escuro .filter-btn.active{background:var(--t1) !important;color:#0B0D11 !important;border-color:var(--t1) !important;}
+html.tema-escuro .apt-left{background:var(--bg-2);}
+html.tema-escuro .dialog-field,html.tema-escuro #search-input{background:var(--bg-2) !important;}
+html.tema-escuro #lg-btn,html.tema-escuro .btn-primary{box-shadow:none;}
+
+/* topo compacto: online vira só a bolinha verde; texto aparece quando cai a conexão */
+.top-bar{flex-wrap:nowrap;}
+.marca{white-space:nowrap;flex-shrink:0;}
+.top-bar > div:last-child{flex-shrink:1;min-width:0;}
+#user-chip{white-space:nowrap;max-width:118px;overflow:hidden;text-overflow:ellipsis;}
+.top-bar .sync-pill.online{padding:0;width:30px;height:30px;justify-content:center;border-radius:50%;}
+.top-bar .sync-pill.online #sync-text{display:none;}
+.top-bar .sync-pill{white-space:nowrap;}
 </style>
+<script>try{if(localStorage.getItem('tema')==='escuro')document.documentElement.classList.add('tema-escuro');}catch(e){}</script>
 </head>
 <body>
 <div id="app">
@@ -1595,6 +1630,7 @@ body{-webkit-font-smoothing:antialiased;}
   <div class="top-bar">
     <div class="marca">Fênix <span>Flats</span></div>
     <div style="display:flex;gap:6px;align-items:center;">
+      <button class="cfg-gear" id="tema-btn" onclick="alternarTema()" title="Trocar entre tema claro e escuro"></button>
       <button class="cfg-gear so-gerente" onclick="abrirCadastro()" title="Cadastro de hotéis, aptos e preços">⚙️</button>
       <button class="cfg-gear" id="user-chip" onclick="sairConta()" title="Sair desta conta" style="display:none;"></button>
       <span class="sync-pill" id="sync-pill" title="Conexão com o banco"><span class="sync-dot"></span><span id="sync-text">Conectando…</span></span>
@@ -3423,6 +3459,17 @@ async function apagarRegistrosDoDia(){
 // ── Histórico do apartamento ──────────────────────────────────────────────────
 let _aptoHist=null, _abaAntesApto='lista';
 let _scrollAntesApto=0;
+// ── TEMA CLARO / ESCURO (fica salvo no aparelho) ──
+function temaAtual(){ return document.documentElement.classList.contains('tema-escuro')?'escuro':'claro'; }
+function atualizarBotaoTema(){ const b=document.getElementById('tema-btn'); if(b) b.textContent=temaAtual()==='escuro'?'☀️':'🌙'; }
+function alternarTema(){
+  const escuro=temaAtual()!=='escuro';
+  document.documentElement.classList.toggle('tema-escuro',escuro);
+  try{ localStorage.setItem('tema',escuro?'escuro':'claro'); }catch(e){}
+  const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content',escuro?'#0E1116':'#FFFFFF');
+  atualizarBotaoTema();
+}
+document.addEventListener('DOMContentLoaded',atualizarBotaoTema);
 function irParaLimpezas(){
   const el=document.getElementById('lav-limpezas'); if(!el)return;
   const y=el.getBoundingClientRect().top+window.scrollY-12;

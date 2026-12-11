@@ -1614,6 +1614,8 @@ html.tema-escuro #lg-btn,html.tema-escuro .btn-primary{box-shadow:none;}
 .top-bar .sync-pill.online{padding:0;width:30px;height:30px;justify-content:center;border-radius:50%;}
 .top-bar .sync-pill.online #sync-text{display:none;}
 .top-bar .sync-pill{white-space:nowrap;}
+.btn-perigo{background:var(--red) !important;color:#fff !important;}
+.btn-perigo:disabled{opacity:.35;cursor:not-allowed;}
 </style>
 <script>try{if(localStorage.getItem('tema')==='escuro')document.documentElement.classList.add('tema-escuro');}catch(e){}</script>
 </head>
@@ -1631,7 +1633,7 @@ html.tema-escuro #lg-btn,html.tema-escuro .btn-primary{box-shadow:none;}
     <div class="marca">Fênix <span>Flats</span></div>
     <div style="display:flex;gap:6px;align-items:center;">
       <button class="cfg-gear" id="tema-btn" onclick="alternarTema()" title="Trocar entre tema claro e escuro"></button>
-      <button class="cfg-gear so-gerente" onclick="abrirCadastro()" title="Cadastro de hotéis, aptos e preços">⚙️</button>
+      <button class="cfg-gear so-dono" onclick="abrirCadastro()" title="Cadastro de hotéis, aptos e preços">⚙️</button>
       <button class="cfg-gear" id="user-chip" onclick="sairConta()" title="Sair desta conta" style="display:none;"></button>
       <span class="sync-pill" id="sync-pill" title="Conexão com o banco"><span class="sync-dot"></span><span id="sync-text">Conectando…</span></span>
     </div>
@@ -3094,13 +3096,12 @@ async function baixarExcelFechamento(){
 // ── TELA DE CADASTRO ──────────────────────────────────────────────────────────
 async function abrirCadastro(){
   if(!_ready){showToast('Sem conexão com o banco');return;}
-  if(!eGerente())return;
-  const quem=await pedirPin('Abrir o cadastro de hotéis, aptos e preços.');
-  if(quem) switchTab('config',null);
+  if(!eDono())return;
+  switchTab('config',null);   // só o dono vê; já está identificado pelo login, sem PIN
 }
 function renderConfig(){
   const root=document.getElementById('config-content'); if(!root)return;
-  if(!eGerente()){root.innerHTML='';return;}
+  if(!eDono()){root.innerHTML='';return;}
   if(!_ready){root.innerHTML=`<div class="empty-state">⚙️ Sem conexão com o banco.</div>`;return;}
   const hoteis=Object.values(HOTEIS_INFO).filter(h=>h.ativo!==false).sort((a,b)=>a.ordem-b.ordem);
   const total=hoteisAtivosOrdenados().reduce((s,h)=>s+aptosOrdenados(h).length,0);
@@ -3294,6 +3295,7 @@ let _pinResolver=null, _pinSoNome=false;
 function pedirPin(motivo,soNome){
   return new Promise(resolve=>{
     if(!soNome && Date.now()<_pinOkAte && _pinNome){ resolve(_pinNome); return; }
+    if(typeof eDono==='function' && eDono()){ resolve(_perfil.nome||_perfil.usuario||'Renato'); return; }
     _pinResolver=resolve; _pinSoNome=!!soNome;
     const exigePin=_pinHash && !soNome;
     document.getElementById('pin-motivo').textContent=motivo||'Confirme para continuar.';
@@ -3438,14 +3440,28 @@ async function removerRegistro(tabela){
   showToast(tabela==='trocas'?'Troca removida':'Limpeza removida');
 }
 // Apaga tudo que foi registrado num dia (para quando carregaram o PDF errado)
+// Confirmação forte para ações que apagam muita coisa: o botão só libera digitando a palavra.
+function confirmarDigitando(titulo,texto,palavra,botao,acao){
+  montarDialogoSimples(titulo,`<div class="dialog-sub" style="margin:0 0 14px;">${texto}</div>
+    <label>Para confirmar, digite <b>${palavra}</b></label>
+    <input class="dialog-field" id="cd-txt" autocapitalize="none" autocomplete="off" spellcheck="false">`,
+    botao, async()=>{
+      if(document.getElementById('cd-txt').value.trim().toLowerCase()!==palavra){showToast('Digite '+palavra+' para confirmar');return false;}
+      await acao(); return true;
+    });
+  const ok=document.getElementById('ds-ok'), inp=document.getElementById('cd-txt');
+  ok.classList.add('btn-perigo'); ok.disabled=true;
+  inp.oninput=()=>{ ok.disabled=inp.value.trim().toLowerCase()!==palavra; };
+  setTimeout(()=>inp.focus(),60);
+}
 async function apagarRegistrosDoDia(){
   const dia=_pdfDate; if(!dia)return;
   const nT=cache.trocas.filter(r=>String(r.dia)===dia).length, nL=cache.limpezas.filter(r=>String(r.dia)===dia).length;
   if(!nT&&!nL){showToast('Não há registros neste dia');return;}
   const data=dia.split('-').reverse().join('/');
-  confirmar('Apagar os registros de '+data+'?',
+  confirmarDigitando('Apagar os registros de '+data+'?',
     `Vai apagar ${nT} troca${nT!==1?'s':''} e ${nL} limpeza${nL!==1?'s':''} de ${data} (do PDF e manuais). Use quando o PDF carregado estava errado. Depois é só carregar o PDF certo.`,
-    'Apagar',
+    'apagar','Apagar registros',
     async()=>{
       const nome=await pedirPin('Apagar os registros de '+data+'.'); if(!nome)return;
       const e1=await sb.from('trocas').delete().eq('dia',dia), e2=await sb.from('limpezas').delete().eq('dia',dia);
@@ -3718,8 +3734,9 @@ function confirmarCtrlOk(hotel,apt){
       rows.push({hotel,apt,item:CTRL[t].item,quantidade:e,atualizado_por:quem,atualizado_em:agora});
     });
     if(novos.length){
-      const upd={}; novos.forEach(t=>upd[CTRL[t].col]=esperado[t]);
-      const {error}=await sb.from('aptos').update(upd).eq('hotel',hotel).eq('apt',apt);
+      // função do banco: grava só a primeira contagem de controles (qualquer usuário liberado)
+      const {error}=await sb.rpc('definir_controles',{p_hotel:hotel,p_apt:apt,
+        p_tv:novos.includes('tv')?esperado.tv:null, p_ar:novos.includes('ar')?esperado.ar:null});
       if(error){showToast('Erro ao cadastrar os controles');return;}
     }
     const {error}=await sb.from('apto_itens').upsert(rows,{onConflict:'hotel,apt,item'});
@@ -4233,15 +4250,15 @@ function openDialog(){
   const monthNames=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
   const[y,m]=month.split('-');
   const label=monthNames[parseInt(m)-1]+' '+y;
-  document.getElementById('dialog-title').textContent='Zerar '+label+'?';
-  document.getElementById('dialog-sub').textContent='Todo o histórico de trocas e limpezas de '+label+' será apagado. Essa ação não pode ser desfeita.';
-  document.getElementById('overlay').classList.add('show');
+  const nT=cache.trocas.filter(r=>String(r.dia).startsWith(month)).length, nL=cache.limpezas.filter(r=>String(r.dia).startsWith(month)).length;
+  confirmarDigitando('Zerar '+label+'?',
+    `Vai apagar <b>todas</b> as ${nT} trocas e ${nL} limpezas de ${label}. Não dá para desfazer.`,
+    'zerar','Zerar o mês', confirmReset);
 }
 function closeDialog(){document.getElementById('overlay').classList.remove('show');}
 async function confirmReset(){
-  if(!_ready){closeDialog();showToast('Sem conexão com o banco');return;}
+  if(!_ready){showToast('Sem conexão com o banco');return;}
   const month=_lavMonth||currentMonthKey();
-  closeDialog();
   const quem=await pedirPin('Zerar '+nomeMes(month)+': apaga todas as trocas e limpezas do mês.');
   if(!quem)return;
   const nT=cache.trocas.filter(r=>String(r.dia).startsWith(month)).length, nL=cache.limpezas.filter(r=>String(r.dia).startsWith(month)).length;

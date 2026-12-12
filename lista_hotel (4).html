@@ -1616,6 +1616,8 @@ html.tema-escuro #lg-btn,html.tema-escuro .btn-primary{box-shadow:none;}
 .top-bar .sync-pill{white-space:nowrap;}
 .btn-perigo{background:var(--red) !important;color:#fff !important;}
 .btn-perigo:disabled{opacity:.35;cursor:not-allowed;}
+.aviso-chip.lamp{background:var(--amber-dim);color:#7A5600;border:1px solid var(--amber-bdr);}
+html.tema-escuro .aviso-chip.lamp{color:#F5CB4A;}
 </style>
 <script>try{if(localStorage.getItem('tema')==='escuro')document.documentElement.classList.add('tema-escuro');}catch(e){}</script>
 </head>
@@ -2505,6 +2507,7 @@ function renderManut(){
     </div>
     <div class="mt-stock-grid">${stock}</div>
   </div>
+  ${lampResumoManut()}
   ${papelResumoManut()}
   ${ctrlResumoManut()}
   <div class="mt-metrics">
@@ -3547,6 +3550,7 @@ function renderAptoHist(){
   </div>
   ${estadoAptoTexto(hotel,apt)}
   ${papelSecaoApto(hotel,apt)}
+  ${lampSecaoApto(hotel,apt)}
   ${ctrlSecaoApto(hotel,apt)}
   ${eGerente()?`<div class="mt-section">
     <div class="mt-section-head"><span class="mt-section-title">📈 Trocas nos últimos 6 meses</span></div>
@@ -3617,12 +3621,13 @@ async function carregarPapel(){
   try{
     const {data,error}=await sb.from('apto_itens').select('*');
     if(error)throw error;
-    cache.papel={}; cache.ctrl={tv:{},ar:{}};
+    cache.papel={}; cache.ctrl={tv:{},ar:{}}; cache.lamp={};
     (data||[]).forEach(r=>{const k=r.hotel+'||'+r.apt;
       if(r.item==='papel_higienico')cache.papel[k]=r;
+      else if(r.item==='lampada')cache.lamp[k]=r;   // quantas lâmpadas funcionando
       else if(r.item==='controle_tv')cache.ctrl.tv[k]=r;
       else if(r.item==='controle_ar')cache.ctrl.ar[k]=r;});
-  }catch(e){ cache.papel={}; cache.ctrl={tv:{},ar:{}}; }
+  }catch(e){ cache.papel={}; cache.ctrl={tv:{},ar:{}}; cache.lamp={}; }
 }
 function papelMin(){ return PRECO.papelMinimo; }
 function papelBaixo(r){ return r && r.quantidade<papelMin(); }
@@ -3685,6 +3690,139 @@ function papelResumoManut(){
     ${baixos.length?`<div class="papel-chips">${chips}</div>`:`<div class="no-movement">${contados.length?'Todos os aptos contados estão com papel suficiente.':'Nenhum apto contado ainda.'}</div>`}
     <div class="papel-sub" style="margin-top:10px;">${contados.length} de ${todos.length} aptos contados${semContar?` · ${semContar} sem contagem`:''}. Para contar, toque no número do apto.</div>
   </div>`;
+}
+
+// ── LÂMPADAS POR APTO (mesmo esquema dos controles) ───────────────────────────
+// Total do apto: aptos.lampadas (cadastrado na primeira conferência; dá para corrigir).
+// Funcionando: apto_itens item 'lampada'. Para levar = total − funcionando.
+cache.lamp={};
+const _lampDraft={};
+function lampTotal(hotel,apt){ const a=APTOS_INFO[hotel+'||'+apt]; const v=a?a.lampadas:null; return (v===undefined||v===null)?null:Number(v); }
+function lampOk(hotel,apt){ const r=cache.lamp&&cache.lamp[hotel+'||'+apt]; return r?(r.quantidade|0):null; }
+function lampQtd(hotel,apt){   // quantas levar
+  const t=lampTotal(hotel,apt), ok=lampOk(hotel,apt);
+  return (t===null||ok===null)?0:Math.max(0,t-ok);
+}
+function lampLista(){
+  const out=[];
+  hoteisAtivosOrdenados().forEach(h=>aptosOrdenados(h).forEach(a=>{ const q=lampQtd(h,a); if(q>0) out.push({h,a,q}); }));
+  return out;
+}
+async function gravarLampOk(hotel,apt,quantidade,quemJa){
+  const quem=quemJa||await pedirNome('Conferir as lâmpadas de '+rotuloApto(hotel,apt)+'.'); if(!quem)return false;
+  const k=hotel+'||'+apt, antes=cache.lamp[k]?{...cache.lamp[k]}:null, t=lampTotal(hotel,apt);
+  quantidade=Math.max(0,Math.min(t===null?99:t,quantidade|0));
+  const agora=new Date().toISOString();
+  cache.lamp[k]=Object.assign({},antes||{hotel,apt,item:'lampada'},{quantidade,atualizado_por:quem,atualizado_em:agora});
+  rerenderCompartilhado();
+  const {error}=await sb.from('apto_itens').upsert({hotel,apt,item:'lampada',quantidade,atualizado_por:quem,atualizado_em:agora},{onConflict:'hotel,apt,item'});
+  if(error){ if(antes)cache.lamp[k]=antes; else delete cache.lamp[k]; rerenderCompartilhado(); showToast('Erro ao salvar as lâmpadas'); return false; }
+  return true;
+}
+function ajustarLamp(hotel,apt,delta){
+  if(lampTotal(hotel,apt)===null){   // ainda não cadastrado: mexe no rascunho do total
+    const k=hotel+'||'+apt; _lampDraft[k]=Math.max(0,(_lampDraft[k]||0)+delta); renderAptoHist(); return;
+  }
+  gravarLampOk(hotel,apt,(lampOk(hotel,apt)??lampTotal(hotel,apt))+delta);
+}
+async function cadastrarLampadas(hotel,apt){
+  const k=hotel+'||'+apt, n=_lampDraft[k]||0;
+  if(n<1){showToast('Use o + para dizer quantas lâmpadas o apto tem');return;}
+  const quem=await pedirNome('Cadastrar as lâmpadas de '+rotuloApto(hotel,apt)+'.'); if(!quem)return;
+  const {error}=await sb.rpc('definir_total_apto',{p_hotel:hotel,p_apt:apt,p_campo:'lampadas',p_valor:n,p_forcar:false});
+  if(error){showToast('Erro ao cadastrar as lâmpadas');return;}
+  await carregarCadastro();
+  await gravarLampOk(hotel,apt,n,quem);
+  delete _lampDraft[k];
+  logAcao('Lâmpadas cadastradas',rotuloApto(hotel,apt)+' · '+n,quem);
+  rerenderCompartilhado(); showToast('Lâmpadas cadastradas · '+n+' no '+rotuloApto(hotel,apt));
+}
+function trocouLampadas(hotel,apt){
+  const q=lampQtd(hotel,apt), t=lampTotal(hotel,apt); if(!q)return;
+  const itens=(cache.manutItens||[]).filter(i=>/l[âa]mpada/i.test(i.nome));
+  const campos=`<div class="dialog-quote">💡 ${q} lâmpada${q>1?'s':''} · ${esc(rotuloApto(hotel,apt))}</div>
+    <label>Quem trocou</label><input class="dialog-field" id="lp-nome" value="${esc(nomeSalvo())}">
+    ${itens.length?`<label>Tirar do estoque de peças?</label><select class="dialog-field" id="lp-estoque"><option value="">Não tirar</option>${itens.map((i,n)=>`<option value="${i.id}"${n===0?' selected':''}>Tirar ${q} de: ${esc(i.nome)} (${i.quantidade} no estoque)</option>`).join('')}</select>`:''}`;
+  montarDialogoSimples('Trocou as lâmpadas?',campos,'✓ Troquei',async()=>{
+    const nome=document.getElementById('lp-nome').value.trim(); if(!nome){showToast('Coloque seu nome');return false;}
+    salvarNome(nome);
+    if(!(await gravarLampOk(hotel,apt,t,nome)))return false;
+    const est=document.getElementById('lp-estoque'), itemId=est&&est.value?parseInt(est.value):null;
+    if(itemId){ const it=(cache.manutItens||[]).find(i=>i.id===itemId); const tirar=Math.min(q,Math.max(0,it?it.quantidade:q));
+      if(tirar) await sb.rpc('adjust_manut_item',{p_id:itemId,p_delta:-tirar}); await carregarManutItens(); }
+    logAcao('Lâmpadas trocadas',rotuloApto(hotel,apt)+' · '+q,nome);
+    rerenderCompartilhado();
+    showToast('Lâmpadas trocadas · '+rotuloApto(hotel,apt)+(itemId?' · estoque atualizado':''));
+    return true;
+  });
+}
+// Corrigir o total cadastrado (lâmpadas ou controles) direto no apto
+function corrigirTotais(hotel,apt,qual){
+  const a=APTOS_INFO[hotel+'||'+apt]||{};
+  const campos=qual==='lamp'
+    ?`<label>Quantas lâmpadas o apto tem</label><input class="dialog-field" id="ct-lamp" type="number" min="0" inputmode="numeric" value="${a.lampadas??''}">`
+    :`<div class="dialog-row"><div><label>Controles da TV</label><input class="dialog-field" id="ct-tv" type="number" min="0" inputmode="numeric" value="${a.controles_tv??1}"></div>
+      <div><label>Controles do ar</label><input class="dialog-field" id="ct-ar" type="number" min="0" inputmode="numeric" value="${a.controles_ar??1}"></div></div>
+      <div class="papel-sub" style="text-align:left;">0 no ar = apto sem ar-condicionado.</div>`;
+  montarDialogoSimples('Corrigir o total · '+rotuloApto(hotel,apt),campos,'Salvar',async()=>{
+    const quem=await pedirNome('Corrigir o cadastro de '+rotuloApto(hotel,apt)+'.'); if(!quem)return false;
+    const pares=qual==='lamp'?[['lampadas','ct-lamp']]:[['controles_tv','ct-tv'],['controles_ar','ct-ar']];
+    const txt=[];
+    for(const [campo,id] of pares){
+      const v=parseInt(document.getElementById(id).value,10);
+      if(isNaN(v)||v<0){showToast('Confira os números');return false;}
+      const {error}=await sb.rpc('definir_total_apto',{p_hotel:hotel,p_apt:apt,p_campo:campo,p_valor:v,p_forcar:true});
+      if(error){showToast('Erro ao corrigir');return false;}
+      txt.push(campo.replace('controles_','controle ').replace('lampadas','lâmpadas')+': '+v);
+    }
+    await carregarCadastro();
+    if(qual==='lamp'){ const t=lampTotal(hotel,apt), ok=lampOk(hotel,apt); if(ok===null||ok>t) await gravarLampOk(hotel,apt,t,quem); }
+    logAcao('Total do apto corrigido',rotuloApto(hotel,apt)+' · '+txt.join(', '),quem);
+    rerenderCompartilhado(); showToast('Cadastro do apto corrigido'); return true;
+  });
+}
+function lampSecaoApto(hotel,apt){
+  const k=hotel+'||'+apt, t=lampTotal(hotel,apt), r=cache.lamp&&cache.lamp[k];
+  const step=(d,desab)=>`<button class="papel-step" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="ajustarLamp(this.dataset.h,this.dataset.a,${d})" ${desab?'disabled':''}>${d<0?'−':'+'}</button>`;
+  if(t===null){
+    const n=_lampDraft[k]||0;
+    return `<div class="mt-section">
+      <div class="mt-section-head"><span class="mt-section-title">💡 Lâmpadas</span>
+        <button class="mt-mini-btn destaque" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="cadastrarLampadas(this.dataset.h,this.dataset.a)">✓ Cadastrar</button></div>
+      <div class="papel-row">${step(-1,n<=0)}<div class="papel-qtd">${n}<small>lâmpadas no apto</small></div>${step(1,false)}</div>
+      <div class="papel-sub"><b>Primeira vez:</b> conte quantas lâmpadas o apto tem, use − e + e toque em "Cadastrar".</div>
+    </div>`;
+  }
+  const ok=lampOk(hotel,apt)??t, falta=Math.max(0,t-ok);
+  const sub=r&&r.atualizado_em?`Conferido por <b>${esc(r.atualizado_por||'–')}</b> em ${fmtQuando(r.atualizado_em)}`:'';
+  return `<div class="mt-section papel-box ${falta?'low':''}">
+    <div class="mt-section-head"><span class="mt-section-title">💡 Lâmpadas</span>
+      <span style="display:flex;gap:6px;">${falta?`<button class="mt-mini-btn" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="trocouLampadas(this.dataset.h,this.dataset.a)">✓ Troquei</button>`:''}
+      <button class="mt-mini-btn" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="corrigirTotais(this.dataset.h,this.dataset.a,'lamp')">✎ Corrigir</button></span></div>
+    <div class="papel-row">${step(-1,ok<=0)}<div class="papel-qtd">${ok}<small>de ${t} funcionando</small></div>${step(1,ok>=t)}</div>
+    <div class="papel-sub">${falta?'⚠️ Levar '+falta+' lâmpada'+(falta>1?'s':'')+(sub?' · ':''):''}${sub||'Toque em − quando uma queimar.'}</div>
+  </div>`;
+}
+function lampResumoManut(){
+  const l=lampLista(), total=l.reduce((t,x)=>t+x.q,0);
+  let cad=0,tot=0; hoteisAtivosOrdenados().forEach(h=>aptosOrdenados(h).forEach(a=>{tot++; if(lampTotal(h,a)!==null)cad++;}));
+  const chips=l.map(x=>`<button class="papel-chip" data-h="${esc(x.h)}" data-a="${esc(x.a)}" onclick="openAptoHist(this.dataset.h,this.dataset.a)"><b>${esc(rotuloApto(x.h,x.a))}</b><span>levar ${x.q}</span></button>`).join('');
+  return `<div class="mt-section">
+    <div class="mt-section-head"><span class="mt-section-title">💡 Lâmpadas para trocar${total?` · levar ${total}`:''}</span>
+      ${l.length?`<button class="mt-mini-btn" onclick="copiarLampadas()">📋 Copiar</button>`:''}</div>
+    ${l.length?`<div class="papel-chips">${chips}</div>`:`<div class="no-movement">Nenhuma lâmpada queimada no momento.</div>`}
+    <div class="papel-sub" style="margin-top:10px;">${cad} de ${tot} aptos com lâmpadas cadastradas. Para cadastrar ou conferir, toque no número do apto.</div>
+  </div>`;
+}
+async function copiarLampadas(){
+  const l=lampLista(); if(!l.length)return;
+  const porHotel={}; l.forEach(x=>{(porHotel[x.h]=porHotel[x.h]||[]).push(x);});
+  const total=l.reduce((t,x)=>t+x.q,0);
+  const txt=`*Lâmpadas para trocar*\n\n`+Object.keys(porHotel).map(h=>`*${h}*\n`+porHotel[h].map(x=>`${x.a}: ${x.q}`).join('\n')).join('\n\n')+`\n\nTotal: ${total} lâmpada${total>1?'s':''}`;
+  let ok=false;
+  try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){}
+  if(!ok){ try{ const t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); ok=document.execCommand('copy'); t.remove(); }catch(e){} }
+  showToast(ok?'Lista de lâmpadas copiada · cole no WhatsApp':'Não consegui copiar');
 }
 // ── CONTROLES (TV e ar) POR APTO ──────────────────────────────────────────────
 // Esperado: aptos.controles_tv / aptos.controles_ar (0 no ar = apto sem ar).
@@ -3778,7 +3916,8 @@ function ctrlSecaoApto(hotel,apt){
     :`Conferido por <b>${esc(ult.atualizado_por||'–')}</b> em ${fmtQuando(ult.atualizado_em)}`;
   return `<div class="mt-section ${falta?'papel-box low':''}">
     <div class="mt-section-head"><span class="mt-section-title">🎮 Controles</span>
-      <button class="mt-mini-btn ${novo?'destaque':''}" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="confirmarCtrlOk(this.dataset.h,this.dataset.a)">✓ Está tudo aqui</button></div>
+      <span style="display:flex;gap:6px;"><button class="mt-mini-btn ${novo?'destaque':''}" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="confirmarCtrlOk(this.dataset.h,this.dataset.a)">✓ Está tudo aqui</button>
+      ${novo?'':`<button class="mt-mini-btn" data-h="${esc(hotel)}" data-a="${esc(apt)}" onclick="corrigirTotais(this.dataset.h,this.dataset.a,'ctrl')">✎ Corrigir</button>`}</span></div>
     ${ctrlLinha(hotel,apt,'tv')}${ctrlLinha(hotel,apt,'ar')}
     <div class="papel-sub">${sub}</div>
   </div>`;
@@ -3801,6 +3940,8 @@ function avisosApto(hotel,apt){
   const k=hotel+'||'+apt, out=[];
   const p=cache.papel&&cache.papel[k];
   if(papelBaixo(p)) out.push({tipo:'papel',txt:`🧻 Levar papel higiênico · tem ${p.quantidade}`});
+  const nl=lampQtd(hotel,apt);
+  if(nl) out.push({tipo:'lamp',txt:`💡 Levar ${nl} lâmpada${nl>1?'s':''}`});
   const ft=ctrlFalta(hotel,apt,'tv')||0, fa=ctrlFalta(hotel,apt,'ar')||0;
   if(ft) out.push({tipo:'ctrl',txt:`📺 Falta ${ft} controle da TV`});
   if(fa) out.push({tipo:'ctrl',txt:`❄️ Falta ${fa} controle do ar`});
@@ -3816,17 +3957,19 @@ function avisosDiaHTML(){
   Object.keys(ROOMS).sort((a,b)=>ROOMS[a].order-ROOMS[b].order).forEach(h=>{
     aptosOrdenados(h).forEach(a=>{
       const k=h+'||'+a; if(!((_dep[k]&&_dep[k].length)||(_arr[k]&&_arr[k].length)))return;   // só quem tem movimento hoje
-      avisosApto(h,a).forEach(x=>{ (x.tipo==='papel'?papel:ctrl).push({h,a,txt:x.txt}); });
+      avisosApto(h,a).forEach(x=>{ if(x.tipo==='lamp')return; (x.tipo==='papel'?papel:ctrl).push({h,a,txt:x.txt}); });
     });
   });
-  if(!papel.length && !ctrl.length) return '';
+  const lamps=lampLista();
+  if(!papel.length && !ctrl.length && !lamps.length) return '';
   const chip=x=>`<button class="aviso-apto" data-h="${esc(x.h)}" data-a="${esc(x.a)}" onclick="openAptoHist(this.dataset.h,this.dataset.a)">${esc(rotuloApto(x.h,x.a))}</button>`;
   const papelTxt=x=>{const q=cache.papel[x.h+'||'+x.a].quantidade;return chip(x).replace('</button>',` <small>${q}</small></button>`);};
   return `<div class="avisos-dia">
     <div class="enxoval-title" style="margin-bottom:0.6rem;">🛍️ Levar também na sacola</div>
     ${papel.length?`<div class="avisos-linha"><span class="avisos-lbl">🧻 Papel higiênico <b>${papel.length}</b> apto${papel.length>1?'s':''}</span><div class="avisos-aptos">${papel.map(papelTxt).join('')}</div></div>`:''}
+    ${lamps.length?`<div class="avisos-linha"><span class="avisos-lbl">💡 Lâmpadas <b>${lamps.reduce((t,x)=>t+x.q,0)}</b></span><div class="avisos-aptos">${lamps.map(x=>chip(x).replace('</button>',` <small>${x.q}</small></button>`)).join('')}</div></div>`:''}
     ${ctrl.length?`<div class="avisos-linha"><span class="avisos-lbl">🎮 Controle faltando <b>${ctrl.length}</b></span><div class="avisos-aptos">${ctrl.map(x=>chip(x).replace('</button>',` <small>${x.txt.includes('TV')?'TV':'ar'}</small></button>`)).join('')}</div></div>`:''}
-    <div class="papel-sub" style="text-align:left;margin-top:8px;">Só aptos com saída ou chegada hoje. Toque no apto para atualizar a contagem depois de levar.</div>
+    <div class="papel-sub" style="text-align:left;margin-top:8px;">Papel e controles: só aptos com saída ou chegada hoje. Lâmpadas: todos os aptos marcados. Toque no apto para atualizar depois de levar.</div>
   </div>`;
 }
 // ── FOTOS DO ENXOVAL ENTREGUE ─────────────────────────────────────────────────

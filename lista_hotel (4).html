@@ -4791,25 +4791,24 @@ function textoListaHotel(hotel){
     const k=hotel+'||'+apt, iL=_arr[k]||[], oL=_dep[k]||[];
     const px=iL.length?(iL[0].guests||'?'):null;
     const sem=oL.length&&aptoForaDoEnxoval(k)?' (sem enxoval)':'';
-    if(oL.length&&iL.length) tro.push(`${apt} (entra ${px} px)${sem}`);
+    if(oL.length&&iL.length) tro.push(`${apt} (${px} px)${sem}`);
     else if(oL.length) sai.push(apt+sem);
     else if(iL.length) che.push(`${apt} (${px} px)`);
     else{ const st=estadoApto(hotel,apt,_pdfDate); if(st.estado==='ocupado'&&(st.devida||st.trocouHoje)) ih.push(apt); }
   });
   if(!sai.length&&!tro.length&&!che.length&&!ih.length) return '';
-  const l=[`*${hotel.toUpperCase()}*`];
-  if(sai.length) l.push('Saída: '+sai.join(', '));
-  if(tro.length) l.push('Troca: '+tro.join(', '));
-  if(che.length) l.push('Chegada: '+che.join(', '));
-  if(ih.length) l.push('Troca in-house: '+ih.join(', '));
-  return l.join('\n');
+  // um apto por linha, separado por seção (fica fácil de ler no WhatsApp)
+  const blocos=[`*${hotel}*`];
+  const secao=(titulo,lista)=>{ if(lista.length) blocos.push(titulo+'\n'+lista.join('\n')); };
+  secao('Saídas',sai); secao('Trocas',tro); secao('Chegadas',che); secao('Troca in-house',ih);
+  return blocos.join('\n\n');
 }
 async function copiarLista(hotel){
   if(!_pdfDate){showToast('Carregue o PDF do dia primeiro');return;}
   const hoteis=hotel?[hotel]:hoteisAtivosOrdenados();
   const blocos=hoteis.map(textoListaHotel).filter(Boolean);
   if(!blocos.length){showToast(hotel?'Nenhum movimento em '+hotel+' hoje':'Nenhum movimento hoje');return;}
-  const txt=`*Lista ${fmtData(_pdfDate).substring(0,5)}*\n\n`+blocos.join('\n\n');
+  const txt=`*Lista ${fmtData(_pdfDate).substring(0,5)}*\n\n`+blocos.join('\n\n──────────\n\n');
   let ok=false;
   try{ await navigator.clipboard.writeText(txt); ok=true; }catch(e){}
   if(!ok){ try{ const t=document.createElement('textarea'); t.value=txt; t.style.position='fixed'; t.style.opacity='0'; document.body.appendChild(t); t.select(); ok=document.execCommand('copy'); t.remove(); }catch(e){} }
